@@ -62,11 +62,13 @@ module doorbell_top #(
     // beyond what a CP8D gate can drive (1.3-1.9 pF vs 0.08 pF limit; -183 ns setup at RC x1.5).
     // Each consumer gets its own registered copy: +1 cycle (200 ns) after the debounced edge, irrelevant for a
     // doorbell. keep stops synthesis from merging the three identical flops back into one.
-    reg press_cnt, press_blink, press_sleep;
+    reg press_cnt, press_blink, press_sleep0, press_sleep1, press_sleep2;
     // keep on the always block puts it on the flop cell itself: opt_merge never merges two cells that carry it.
     (* keep *) always @(posedge clk or negedge rst_n) if (!rst_n) press_cnt   <= 1'b0; else press_cnt   <= press_pulse;
     (* keep *) always @(posedge clk or negedge rst_n) if (!rst_n) press_blink <= 1'b0; else press_blink <= press_pulse;
-    (* keep *) always @(posedge clk or negedge rst_n) if (!rst_n) press_sleep <= 1'b0; else press_sleep <= press_pulse;
+    (* keep *) always @(posedge clk or negedge rst_n) if (!rst_n) press_sleep0 <= 1'b0; else press_sleep0 <= press_pulse;
+    (* keep *) always @(posedge clk or negedge rst_n) if (!rst_n) press_sleep1 <= 1'b0; else press_sleep1 <= press_pulse;
+    (* keep *) always @(posedge clk or negedge rst_n) if (!rst_n) press_sleep2 <= 1'b0; else press_sleep2 <= press_pulse;
 
     // ---------------------------------------------------------
     // 3. Visitor Counter (0-9, BCD wrap)
@@ -103,7 +105,7 @@ module doorbell_top #(
     sleep_fsm #(.IDLE_BITS(IDLE_BITS)) u_sleep (
         .clk        (clk),
         .rst_n      (rst_n),
-        .activity   (press_sleep),
+        .activity   ({press_sleep2, press_sleep1, press_sleep0}),
         .sleep_out  (sleep_led)
     );
 
@@ -366,48 +368,31 @@ endmodule
 module sleep_fsm #(
     parameter IDLE_BITS = 24
 ) (
-    input  wire clk,
-    input  wire rst_n,
-    input  wire activity,
-    output reg  sleep_out
+    input  wire       clk,
+    input  wire       rst_n,
+    input  wire [2:0] activity,   // three registered copies of the same event (one per 8-bit counter slice)
+    output reg        sleep_out
 );
-
-    localparam AWAKE = 1'b0;
-    localparam SLEEP = 1'b1;
-
-    reg state;
+    // Behaviour is identical to the original state machine (checked by sim/tb_sleep_equiv.v): in SLEEP the
+    // counter is always all ones, so "count unless activity or saturated" needs no state term. That removes
+    // the one control net that fanned out to all 24 counter bits (1.9 pF, 24x its limit) and splits the clear
+    // across three registered copies, one per 8-bit slice.
     reg [IDLE_BITS-1:0] idle_cnt;
-
+    wire sat = &idle_cnt;
+    wire [IDLE_BITS-1:0] nxt = idle_cnt + 1'b1;
+    integer k;
     always @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
-            state     <= AWAKE;
             idle_cnt  <= {IDLE_BITS{1'b0}};
             sleep_out <= 1'b0;
         end else begin
-            case (state)
-                AWAKE: begin
-                    if (activity) begin
-                        idle_cnt <= {IDLE_BITS{1'b0}};
-                    end else if (idle_cnt == {IDLE_BITS{1'b1}}) begin
-                        state     <= SLEEP;
-                        sleep_out <= 1'b1;
-                    end else begin
-                        idle_cnt <= idle_cnt + 1'b1;
-                    end
-                end
-
-                SLEEP: begin
-                    if (activity) begin
-                        state     <= AWAKE;
-                        sleep_out <= 1'b0;
-                        idle_cnt  <= {IDLE_BITS{1'b0}};
-                    end
-                    // else: remain in SLEEP, sleep_out stays 1
-                end
-            endcase
+            for (k = 0; k < IDLE_BITS; k = k + 1)
+                if (activity[(k / 8) % 3])  idle_cnt[k] <= 1'b0;
+                else if (!sat)              idle_cnt[k] <= nxt[k];
+            if (activity[0])  sleep_out <= 1'b0;
+            else if (sat)     sleep_out <= 1'b1;
         end
     end
-
 endmodule
 
 // ===== doorbell_top_lowpower + clock_gate_icg =====
@@ -506,7 +491,7 @@ module doorbell_top_lowpower #(
     sleep_fsm #(.IDLE_BITS(IDLE_BITS)) u_sleep (
         .clk       (clk),
         .rst_n     (rst_n),
-        .activity  (press_pulse),
+        .activity   ({3{press_pulse}}),
         .sleep_out (sleep_led)
     );
 

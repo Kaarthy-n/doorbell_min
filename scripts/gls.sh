@@ -18,4 +18,8 @@ run rtl       -Ttyp ""              "rtl/doorbell.v rtl/doorbell_chip.v" sim/tb_
 run gate_zero -Ttyp ""              out/7_finish/chip.v                  sim/tb_vcd_200_disp.v
 run sdf_slow  -Tmax -ginterconnect  out/7_finish/chip.v                  $D/tb_sdf_slow.v
 run sdf_fast  -Tmin -ginterconnect  out/7_finish/chip.v                  $D/tb_sdf_fast.v
+# restructured sleep_fsm vs the original state machine (random activity, reset mid-run); must report errors=0
+"$IVERILOG" -o $D/sleep_equiv.vvp rtl/doorbell.v sim/sleep_fsm_old.v sim/tb_sleep_equiv.v > $D/sleep_equiv_build.log 2>&1
+"$VVP" $D/sleep_equiv.vvp > $D/sleep_equiv.log 2>&1
+grep SLEEP_EQUIV $D/sleep_equiv.log; grep -q 'SLEEP_EQUIV errors=0 ' $D/sleep_equiv.log || fail=1
 exit $fail
