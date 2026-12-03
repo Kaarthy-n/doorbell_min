@@ -7,6 +7,9 @@ scl_require "$scl_drc_deck" "$scl_lvs_deck" "$scl_cell_cdl" "$scl_verilog2spice"
 "$KLAYOUT" -b -r "$scl_drc_deck" -rd input="$gds" -rd top_cell=$top -rd report1="$PWD/$D/drc.lyrdb" > $D/drc.log 2>&1
 python3 "$REF/11_physical_verification/scripts/summarize_klayout_drc.py" $D/drc.lyrdb > $D/drc_summary.txt 2>&1 \
     && echo "DRC PASS" || { echo "DRC FAIL"; head -30 $D/drc_summary.txt; }
+python3 scripts/drc_report.py "$scl_drc_deck" $D/drc.lyrdb > $D/drc_rules.txt 2>&1 \
+    && echo "DRC RULES PASS ($(grep -oP 'rules_in_report=\K[0-9]+' $D/drc_rules.txt) rules, deck v$(grep -oP 'deck_version=\K\S+' $D/drc_rules.txt))" \
+    || { echo "DRC RULES FAIL"; grep -vE '^ +0  ' $D/drc_rules.txt | head -30; }
 cp "$scl_cell_cdl" $D/
 python3 "$scl_verilog2spice" -spice "$D/$(basename "$scl_cell_cdl")" -verilog out/7_finish/chip_pwr.v \
     -output $D/$top.cdl -pos_pwr "$scl_power_net" -neg_pwr "$scl_ground_net" -delimiter > $D/verilog2spice.log 2>&1

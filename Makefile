@@ -103,10 +103,10 @@ $(O)/8_gds/.ok: $(O)/7_finish/.ok scripts/gds.sh scripts/fix_m2_stub.py scripts/
 
 # 9 ---------------------------------------------------------------- DRC + LVS (SCL decks)
 verify: $(O)/9_verify/.ok
-$(O)/9_verify/.ok: $(O)/8_gds/.ok scripts/verify.sh
+$(O)/9_verify/.ok: $(O)/8_gds/.ok scripts/verify.sh scripts/drc_report.py
 	@mkdir -p $(@D)
 	bash scripts/verify.sh | tee $(@D)/status.txt
-	@grep -q 'DRC PASS' $(@D)/status.txt && grep -q 'LVS PASS' $(@D)/status.txt
+	@grep -q 'DRC PASS' $(@D)/status.txt && grep -q 'DRC RULES PASS' $(@D)/status.txt && grep -q 'LVS PASS' $(@D)/status.txt
 	@touch $@
 
 # 10 --------------------------------------------------------------- STA, wire RC x0.5 .. x2.0
