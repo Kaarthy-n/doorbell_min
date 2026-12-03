@@ -10,6 +10,12 @@ awk '$1=="NAME"{split($2,r,"/"); print "NAME " r[1] "/PIN " $3 " " $4}' "$tech/k
     -rd tech_lef="$tech/openlane/digital_cp8d/lef/tech_cp8d.lef" -rd cell_lef="$ref/lef/core_cp8d.lef" \
     -rd cell_gds="$ref/gds/std_cells_cp8d.gds" -rd layer_map="$PWD/$D/layer.map" -rd work_dir="$PWD/$D" \
     -rd top_cell=doorbell_chip > $D/streamout.log 2>&1
+# SCL DRC 10.2.1 diagonal-width markers on router wire stubs: extend the stub (scripts/fix_m2_stub.py), logged.
+source scl/scl_cp8d.sh
+"$KLAYOUT" -b -r "$scl_drc_deck" -rd input="$PWD/$D/chip_unframed.gds" -rd top_cell=doorbell_chip -rd report1="$PWD/$D/pre_drc.lyrdb" > $D/pre_drc.log 2>&1
+"$KLAYOUT" -b -r scripts/fix_m2_stub.py -rd SRC="$PWD/$D/chip_unframed.gds" -rd DST="$PWD/$D/chip_fixed.gds" -rd RDB="$PWD/$D/pre_drc.lyrdb" > $D/fix_m2_stub.log 2>&1 || true
+cat $D/fix_m2_stub.log
+test -s $D/chip_fixed.gds && mv $D/chip_fixed.gds $D/chip_unframed.gds
 FRAME="$FRAME_GDS" CHIP="$PWD/$D/chip_unframed.gds" OUT="$PWD/$D/doorbell_chip.gds" \
     "$KLAYOUT" -b -r scripts/merge_frame.py > $D/merge_frame.log 2>&1
 test -s $D/doorbell_chip.gds

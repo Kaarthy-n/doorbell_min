@@ -93,7 +93,7 @@ $(O)/7_finish/.ok: $(O)/6_route/.ok scripts/finish.tcl scripts/pg_check.tcl
 
 # 8 ---------------------------------------------------------------- GDS
 gds: $(O)/8_gds/.ok
-$(O)/8_gds/.ok: $(O)/7_finish/.ok scripts/gds.sh scripts/patch_streamout.py scripts/merge_frame.py
+$(O)/8_gds/.ok: $(O)/7_finish/.ok scripts/gds.sh scripts/fix_m2_stub.py scripts/patch_streamout.py scripts/merge_frame.py
 	@mkdir -p $(@D)
 	bash scripts/gds.sh
 	@grep -vE 'No mapping for|FOREIGN name' $(@D)/streamout.log | grep -iE 'error|warning' && exit 1 || true
