@@ -4,13 +4,26 @@ source scripts/common.tcl
 read_db out/4_place/place.odb
 read_libs typ
 read_sdc sdc/doorbell.sdc
-scl_set_parasitics
 set_dont_use $dont_use_cells
+# Size the tree with the same wire model the signoff STA uses at its middle point (RC x CTS_RC, default 1.5),
+# not SCL's x1.0 values: at x1.0 TritonCTS saw the leaves within limits that STA at x1.5 found 4-5x over.
+set s [expr {[info exists ::env(CTS_RC)] ? $::env(CTS_RC) : 1.5}]
+set r1 [expr {0.07/1.7/1000.0*$s}];  set c1 [expr {(0.027e-3*1.7 + 2e-4)*$s}]
+set r2 [expr {0.04/2.0/1000.0*$s}];  set c2 [expr {(0.011e-3*2.0 + 2e-4)*$s}]
+set_layer_rc -layer metal1 -resistance $r1 -capacitance $c1
+set_layer_rc -layer metal2 -resistance $r2 -capacitance $c2
+set_wire_rc -signal -resistance $r1 -capacitance $c1
+set_wire_rc -clock  -resistance $r2 -capacitance $c2
 estimate_parasitics -placement
+set csize [expr {[info exists ::env(CTS_CLUSTER)] ? $::env(CTS_CLUSTER) : 24}]
+set cdiam [expr {[info exists ::env(CTS_DIAM)] ? $::env(CTS_DIAM) : 0}]
+puts "CTS extra: [expr {[info exists ::env(CTS_EXTRA)] ? $::env(CTS_EXTRA) : {none}}]"
+puts "CTS settings: wire RC x$s, sink cluster size $csize, max diameter [expr {$cdiam ? "$cdiam um" : "default"}]"
 # BUFF00 (0.080 pF, the only buffer) gave a 6-level, 63-cell tree with an 11 ns root slew in RC0.
 # No dummy loads: they break LVS pin matching.
+set opts [list -sink_clustering_size $csize]; if {$cdiam} { lappend opts -sink_clustering_max_diameter $cdiam }
 clock_tree_synthesis -root_buf INVR05 -buf_list {INVR02 INVR03 INVR04 INVR05} \
-    -sink_clustering_enable -dont_use_dummy_load
+    -sink_clustering_enable -dont_use_dummy_load {*}$opts {*}[expr {[info exists ::env(CTS_EXTRA)] ? $::env(CTS_EXTRA) : {}}]
 
 # TritonCTS has no parity control: its depth comes from clustering (3 levels here = every flop on the falling edge).
 # If all flops share one odd depth, add one INVR05 next to the root inverter, between clk_c and the tree.

@@ -17,6 +17,8 @@ for k in ('slew', 'capacitance', 'fanout'):
     if k == 'capacitance':
         over2 = sum(1 for l in rows if float(l.split()[2]) > 2 * float(l.split()[1]))
         print('x1.5 cap violators %d (over 2x limit: %d)' % (len(rows), over2))
+        clk = [l for l in rows if l.split()[0].startswith(('clkbuf', 'clk_par', 'u_pad_clk'))]
+        print('x1.5 clock-tree nets over their cap limit: %d, worst %.2fx' % (len(clk), max([float(l.split()[2]) / float(l.split()[1]) for l in clk] or [0])))
     else:
         print('x1.5 %s violators %d' % (k, len(rows)))
 a = [l for l in sect(t, '=== SLEW AUDIT', 'STA_DONE').splitlines() if 'VIOLATED' in l]
