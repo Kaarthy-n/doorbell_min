@@ -49,7 +49,7 @@ $(O)/3_floorplan/.ok: $(O)/2_synth/.ok scripts/frame_pads.py scripts/floorplan.t
 
 # 4 ---------------------------------------------------------------- placement
 place: $(O)/4_place/.ok
-$(O)/4_place/.ok: $(O)/3_floorplan/.ok scripts/place.tcl
+$(O)/4_place/.ok: $(O)/3_floorplan/.ok scripts/place.tcl scripts/place_pad_drivers.tcl
 	@mkdir -p $(@D)
 	$(OR) -no_splash -exit scripts/place.tcl > $(@D)/place.log 2>&1 || true
 	$(call ok,$(@D)/place.log)

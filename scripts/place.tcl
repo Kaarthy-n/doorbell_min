@@ -11,6 +11,8 @@ place_io_terminals -allow_non_top_layer {u_pad_*/PADIN u_pad_*/PAD}
 # 0.35 = SCL reference flow. Utilisation is ~14 % of the core (~28 % of the kept rows); 0.60 packed the busy
 # rows to 80-98 % and made routing slow on 2 metals (RC0 history).
 global_placement -skip_io -density 0.35
+# Output-pad inverter chains (rtl/doorbell_chip.v): spread along the driver -> pad path; detailed_placement legalizes.
+source scripts/place_pad_drivers.tcl
 # One free site on each side of NND200: NND200/INVR00 abutment leaves an implant neck below SCL's minimum.
 scl_apply_implant_padding
 detailed_placement

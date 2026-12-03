@@ -10,6 +10,8 @@ for s in ('0.5', '1.0', '1.5', '2.0'):
     ok &= su is not None and ho is not None and su > 0 and ho > 0
     print('RC x%s  setup %s ns  hold %s ns' % (s, su, ho))
 t = open('%s/sta_1.5.log' % d).read()
+pe = [float(l.split()[2]) for l in t.splitlines() if l.startswith('PADEDGE')]
+print('x1.5 pad input edges: worst %.1f ns, %d of %d pads over 3 ns' % (max(pe or [0]), sum(1 for x in pe if x > 3), len(pe)))
 v = sect(t, '=== VIOLATORS', '=== WORST')
 for k in ('slew', 'capacitance', 'fanout'):
     p = re.search(r'max %s(.*?)(?=\nmax |\Z)' % k, v, re.S)

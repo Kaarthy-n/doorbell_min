@@ -22,6 +22,11 @@ report_checks -path_delay max -scenes slow -format end -group_path_count 1 -digi
 puts "=== HOLD fast x$s"
 report_checks -path_delay min -scenes fast -format end -group_path_count 1 -digits 2
 if {$s == 1.5} {
+    puts "=== PAD EDGES (slew at the OTPD01 inputs, slow)"
+    foreach n {seg0 seg1 seg2 seg3 seg4 seg5 seg6 led slp} {
+        set p [get_pins u_pad_$n/IN1]
+        puts [format "PADEDGE %s %.2f" $n [expr {max([get_property $p slew_max_rise], [get_property $p slew_max_fall])}]]
+    }
     puts "=== VIOLATORS slow x1.5 (Liberty limits)"
     report_check_types -max_slew -max_capacitance -max_fanout -violators -scenes slow -digits 3
     puts "=== WORST SETUP PATH"
