@@ -17,9 +17,10 @@ all: verify sta gls
 
 # 1 ---------------------------------------------------------------- PDK-derived views
 prep: $(O)/1_prep/.ok
-$(O)/1_prep/.ok: scripts/prep.py
+$(O)/1_prep/.ok: scripts/prep.py scripts/pin_fixes.py
 	@mkdir -p $(@D)
 	python3 scripts/prep.py $(@D) | tee $(@D)/prep.log
+	OUT_TCL=$(@D)/pin_fixes.tcl $(KLAYOUT) -b -r scripts/pin_fixes.py 2>&1 | tee -a $(@D)/prep.log
 	@touch $@
 
 # 2 ---------------------------------------------------------------- synthesis
