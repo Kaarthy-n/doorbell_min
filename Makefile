@@ -4,6 +4,8 @@
 # Each stage writes out/<N_stage>/ and a .ok stamp only when its checks pass. A stage reruns when its
 # inputs or its script change; everything after it reruns too. A failed stage leaves earlier ones intact.
 include env.mk
+include release.env
+export SILICON_NO DESIGN_NAME VERSION
 SHELL := /bin/bash
 .SHELLFLAGS := -eo pipefail -c
 O := out
@@ -13,7 +15,7 @@ define ok
 	! grep -nE '^\[ERROR|^Error:|^ERROR|Traceback' $(1) | head -5 | grep . || (echo "FAILED: see $(1)"; exit 1)
 endef
 
-all: verify sta gls
+all: package
 
 # 1 ---------------------------------------------------------------- PDK-derived views
 prep: $(O)/1_prep/.ok
@@ -125,12 +127,28 @@ $(O)/11_gls/.ok: $(O)/7_finish/.ok scripts/write_sdf.tcl scripts/gls.sh $(wildca
 	bash scripts/gls.sh | tee $(@D)/summary.txt
 	@touch $@
 
+# 12 --------------------------------------------------------------- GDS structure (checklist 7)
+structure: $(O)/12_structure/.ok
+$(O)/12_structure/.ok: $(O)/9_verify/.ok scripts/gds_structure.py
+	@mkdir -p $(@D)
+	$(KLAYOUT) -b -r scripts/gds_structure.py -rd gds=$(CURDIR)/$(O)/8_gds/doorbell_chip.gds -rd top=doorbell_chip -rd die_um=3000 > $(@D)/gds_structure.txt 2>&1 || true
+	@cat $(@D)/gds_structure.txt | grep -E '^(PASS|WARN|FAIL)'
+	@grep -q '^PASS' $(@D)/gds_structure.txt && ! grep -q '^FAIL' $(@D)/gds_structure.txt || (echo 'FAILED: GDS structure'; exit 1)
+	@touch $@
+
+# 13 --------------------------------------------------------------- submission package (checklist 10)
+package: $(O)/13_package/.ok
+$(O)/13_package/.ok: $(O)/12_structure/.ok $(O)/10_sta/.ok $(O)/11_gls/.ok scripts/package.sh release.env
+	@mkdir -p $(@D)
+	bash scripts/package.sh | tee $(@D)/package.log
+	@touch $@
+
 status:
-	@for s in 1_prep 2_synth 3_floorplan 4_place 5_cts 6_route 7_finish 8_gds 9_verify 10_sta 11_gls; do \
+	@for s in 1_prep 2_synth 3_floorplan 4_place 5_cts 6_route 7_finish 8_gds 9_verify 10_sta 11_gls 12_structure 13_package; do \
 	  if [ -f $(O)/$$s/.ok ]; then echo "done  $$s  $$(date -r $(O)/$$s/.ok '+%H:%M:%S')"; \
 	  elif [ -d $(O)/$$s ]; then echo "FAIL  $$s"; else echo "-     $$s"; fi; done
 
 clean:
 	rm -rf $(O)
 
-.PHONY: all prep synth floorplan place cts route finish gds verify sta gls status clean
+.PHONY: all prep synth floorplan place cts route finish gds verify sta gls structure package status clean
