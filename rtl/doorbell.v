@@ -58,6 +58,16 @@ module doorbell_top #(
         .rise_pulse (press_pulse)
     );
 
+    // press_pulse feeds ~40 register bits spread over the core. One combinational net of that size is far
+    // beyond what a CP8D gate can drive (1.3-1.9 pF vs 0.08 pF limit; -183 ns setup at RC x1.5).
+    // Each consumer gets its own registered copy: +1 cycle (200 ns) after the debounced edge, irrelevant for a
+    // doorbell. keep stops synthesis from merging the three identical flops back into one.
+    reg press_cnt, press_blink, press_sleep;
+    // keep on the always block puts it on the flop cell itself: opt_merge never merges two cells that carry it.
+    (* keep *) always @(posedge clk or negedge rst_n) if (!rst_n) press_cnt   <= 1'b0; else press_cnt   <= press_pulse;
+    (* keep *) always @(posedge clk or negedge rst_n) if (!rst_n) press_blink <= 1'b0; else press_blink <= press_pulse;
+    (* keep *) always @(posedge clk or negedge rst_n) if (!rst_n) press_sleep <= 1'b0; else press_sleep <= press_pulse;
+
     // ---------------------------------------------------------
     // 3. Visitor Counter (0-9, BCD wrap)
     // ---------------------------------------------------------
@@ -65,7 +75,7 @@ module doorbell_top #(
     bcd_counter u_counter (
         .clk      (clk),
         .rst_n    (rst_n),
-        .inc      (press_pulse),
+        .inc      (press_cnt),
         .count    (count_val)
     );
 
@@ -83,7 +93,7 @@ module doorbell_top #(
     blink_pulse #(.CNT_WIDTH(BLINK_BITS)) u_blink (
         .clk     (clk),
         .rst_n   (rst_n),
-        .trigger (press_pulse),
+        .trigger (press_blink),
         .pulse   (led_blink)
     );
 
@@ -93,7 +103,7 @@ module doorbell_top #(
     sleep_fsm #(.IDLE_BITS(IDLE_BITS)) u_sleep (
         .clk        (clk),
         .rst_n      (rst_n),
-        .activity   (press_pulse),
+        .activity   (press_sleep),
         .sleep_out  (sleep_led)
     );
 
