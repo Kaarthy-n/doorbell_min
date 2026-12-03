@@ -1,0 +1,56 @@
+#!/usr/bin/env python3
+"""prep.py <outdir> — the three PDK-derived views the flow needs (written to out/, never to git).
+
+1. cp8d_core_max.lib : max-corner core Liberty for Yosys. Padded strings inside next_state/clocked_on/clear/...
+   are stripped (" CLR'  " -> "CLR'"), otherwise dfflibmap maps no flop. AND200 and INVR00 are removed so
+   synthesis uses the faster same-function AND201 / INVR05 (all variants are in the CDL, so LVS is unaffected).
+2. cp8d_pads_max.lib : max-corner pad Liberty for Yosys (same string fix; pads are black boxes in synthesis).
+3. pads_cp8d_snapped.lef : pad LEF with every RECT/POLYGON coordinate snapped to 0.01 um (on the 0.005 um grid);
+   some pad pin shapes are off-grid and the router stops with DRT-0320 / DRT-0416.
+OpenROAD reads SCL's original Liberty files directly; only Yosys needs these copies."""
+import os, re, sys
+
+out = sys.argv[1]
+ref = os.path.join(os.environ['PDK_ROOT'], os.environ.get('PDK', 'scl_cp8d'), 'libs.ref', 'digital_cp8d')
+pad = re.compile(r'(next_state|clocked_on|clear|preset|clear_preset_var1|clear_preset_var2|data_in|enable)'
+                 r'(\s*:\s*)"\s*([^"]*[^"\s])\s*"')
+
+
+def drop_cell(text, name):
+    m = re.search(r'\n\s*cell\(' + re.escape(name) + r'\)\s*\{', text)
+    if not m:
+        sys.exit('cell %s not found' % name)
+    i, depth = m.end(), 1
+    while depth:
+        depth += {'{': 1, '}': -1}.get(text[i], 0)
+        i += 1
+    return text[:m.start()] + '\n' + text[i:]
+
+
+core = open(os.path.join(ref, 'lib', 'cp8d_core_max.lib')).read()
+core, n = pad.subn(r'\1\2"\3"', core)
+for c in ('AND200', 'INVR00'):
+    core = drop_cell(core, c)
+open(os.path.join(out, 'cp8d_core_max.lib'), 'w').write(core)
+print('cp8d_core_max.lib : %d padded strings fixed, AND200 and INVR00 removed' % n)
+
+pads, n = pad.subn(r'\1\2"\3"', open(os.path.join(ref, 'lib', 'cp8d_pads_max.lib')).read())
+open(os.path.join(out, 'cp8d_pads_max.lib'), 'w').write(pads)
+print('cp8d_pads_max.lib : %d padded strings fixed' % n)
+
+shape = re.compile(r'^(\s*)(RECT|POLYGON)\s+(.*?)\s*;\s*$')
+lines, n = [], 0
+for line in open(os.path.join(ref, 'lef', 'pads_cp8d.lef')).read().split('\n'):
+    m = shape.match(line)
+    if m:
+        toks = []
+        for t in m.group(3).split():
+            try:
+                toks.append('%.2f' % (round(float(t) * 100) / 100))
+            except ValueError:
+                toks.append(t)
+        line = '%s%s %s ;' % (m.group(1), m.group(2), ' '.join(toks))
+        n += 1
+    lines.append(line)
+open(os.path.join(out, 'pads_cp8d_snapped.lef'), 'w').write('\n'.join(lines))
+print('pads_cp8d_snapped.lef : %d shapes snapped to 0.01 um' % n)

@@ -1,0 +1,11 @@
+/out/
+*.gds
+*.def
+*.odb
+*.lef
+*.lib
+*.spef
+*.sdf
+*.vcd
+*.vvp
+__pycache__/

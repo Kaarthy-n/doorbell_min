@@ -1,0 +1,25 @@
+#!/usr/bin/env python3
+"""sta_summary.py <dir> : one line per RC scale + violator counts at x1.5; exit 1 unless setup and hold > 0 everywhere."""
+import re, sys, glob
+d = sys.argv[1]; ok = True
+def sect(t, a, b): return t.split(a)[1].split(b)[0] if a in t else ''
+def slack(t): m = re.findall(r'(-?\d+\.\d+) \((?:MET|VIOLATED)\)', t); return float(m[0]) if m else None
+for s in ('0.5', '1.0', '1.5', '2.0'):
+    t = open('%s/sta_%s.log' % (d, s)).read()
+    su, ho = slack(sect(t, '=== SETUP', '=== HOLD')), slack(sect(t, '=== HOLD', '=== VIOLATORS' if s == '1.5' else 'STA_DONE'))
+    ok &= su is not None and ho is not None and su > 0 and ho > 0
+    print('RC x%s  setup %s ns  hold %s ns' % (s, su, ho))
+t = open('%s/sta_1.5.log' % d).read()
+v = sect(t, '=== VIOLATORS', '=== WORST')
+for k in ('slew', 'capacitance', 'fanout'):
+    p = re.search(r'max %s(.*?)(?=\nmax |\Z)' % k, v, re.S)
+    rows = [l for l in (p.group(1) if p else '').splitlines() if 'VIOLATED' in l]
+    if k == 'capacitance':
+        over2 = sum(1 for l in rows if float(l.split()[2]) > 2 * float(l.split()[1]))
+        print('x1.5 cap violators %d (over 2x limit: %d)' % (len(rows), over2))
+    else:
+        print('x1.5 %s violators %d' % (k, len(rows)))
+a = [l for l in sect(t, '=== SLEW AUDIT', 'STA_DONE').splitlines() if 'VIOLATED' in l]
+print('x1.5 slew audit (every pin 1.5 ns): %d pins over, worst %s ns' % (len(a), max([float(l.split()[2]) for l in a] or [0])))
+print('STA', 'PASS' if ok else 'FAIL (setup or hold not positive at every scale)')
+sys.exit(0 if ok else 1)

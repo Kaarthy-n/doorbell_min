@@ -1,0 +1,23 @@
+# NOTE: yosys has no inline comments; a '#' after a command becomes selection arguments.
+# Synthesis: map against the max (slow) corner, flatten, no tie cells, buffers on assigns.
+# Run from the project root by `make synth`; inputs from out/1_prep, outputs to out/2_synth.
+read_verilog -sv rtl/doorbell.v rtl/doorbell_chip.v
+read_liberty -lib out/1_prep/cp8d_core_max.lib
+read_liberty -lib out/1_prep/cp8d_pads_max.lib
+hierarchy -check -top doorbell_chip
+# power pads have only inout pins: keep them
+setattr -set keep 1 t:PVDD01 t:PVSS01
+synth -top doorbell_chip -flatten -noabc
+dfflibmap -liberty out/1_prep/cp8d_core_max.lib
+# delay target = the 200 ns clock, in ps
+abc -liberty out/1_prep/cp8d_core_max.lib -D 200000
+opt_clean
+setundef -zero
+# expected to insert no tie cell (make checks the netlist)
+hilomap -singleton -hicell VDDCON TIEHI -locell VSSCON TIELO
+splitnets
+insbuf -buf BUFF00 IN1 OUT1
+opt_clean -purge
+check -assert
+tee -o out/2_synth/stat.txt stat -liberty out/1_prep/cp8d_core_max.lib -liberty out/1_prep/cp8d_pads_max.lib
+write_verilog -noattr -noexpr -nohex -nodec out/2_synth/mapped.v
