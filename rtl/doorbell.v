@@ -62,10 +62,14 @@ module doorbell_top #(
     // beyond what a CP8D gate can drive (1.3-1.9 pF vs 0.08 pF limit; -183 ns setup at RC x1.5).
     // Each consumer gets its own registered copy: +1 cycle (200 ns) after the debounced edge, irrelevant for a
     // doorbell. keep stops synthesis from merging the three identical flops back into one.
-    reg press_cnt, press_blink, press_sleep0, press_sleep1, press_sleep2;
+    // press_blink is split into three copies (one per slice of the blink counter, as press_sleep0/1/2 for the sleep counter) so that no single flop
+    // drives the whole counter's clear / restart logic: with a single copy the net carries up to 15 loads on a 0.146 pF driver.
+    reg press_cnt, press_blink0, press_blink1, press_blink2, press_sleep0, press_sleep1, press_sleep2;
     // keep on the always block puts it on the flop cell itself: opt_merge never merges two cells that carry it.
     (* keep *) always @(posedge clk or negedge rst_n) if (!rst_n) press_cnt   <= 1'b0; else press_cnt   <= press_pulse;
-    (* keep *) always @(posedge clk or negedge rst_n) if (!rst_n) press_blink <= 1'b0; else press_blink <= press_pulse;
+    (* keep *) always @(posedge clk or negedge rst_n) if (!rst_n) press_blink0 <= 1'b0; else press_blink0 <= press_pulse;
+    (* keep *) always @(posedge clk or negedge rst_n) if (!rst_n) press_blink1 <= 1'b0; else press_blink1 <= press_pulse;
+    (* keep *) always @(posedge clk or negedge rst_n) if (!rst_n) press_blink2 <= 1'b0; else press_blink2 <= press_pulse;
     (* keep *) always @(posedge clk or negedge rst_n) if (!rst_n) press_sleep0 <= 1'b0; else press_sleep0 <= press_pulse;
     (* keep *) always @(posedge clk or negedge rst_n) if (!rst_n) press_sleep1 <= 1'b0; else press_sleep1 <= press_pulse;
     (* keep *) always @(posedge clk or negedge rst_n) if (!rst_n) press_sleep2 <= 1'b0; else press_sleep2 <= press_pulse;
@@ -95,7 +99,7 @@ module doorbell_top #(
     blink_pulse #(.CNT_WIDTH(BLINK_BITS)) u_blink (
         .clk     (clk),
         .rst_n   (rst_n),
-        .trigger (press_blink),
+        .trigger ({press_blink2, press_blink1, press_blink0}),
         .pulse   (led_blink)
     );
 
@@ -307,33 +311,37 @@ endmodule
 // =============================================================
 
 module blink_pulse #(
-    parameter CNT_WIDTH = 20
+    parameter CNT_WIDTH = 20,
+    parameter SLICE     = 8      // counter bits per trigger copy (8 in the chip; the small test configuration uses 2 so that all three copies drive logic)
 ) (
     input  wire clk,
     input  wire rst_n,
-    input  wire trigger,
+    input  wire [2:0] trigger,   // three registered copies of the same event (one per 8-bit counter slice), all equal
     output reg  pulse
 );
-
+    // Behaviour is identical to the single-trigger version (a trigger restarts the window: cnt <= 0, running <= 1, pulse <= 1; while running the
+    // counter counts and the pulse ends after it saturates). Written per counter bit so each copy of the trigger only drives its own slice.
     reg [CNT_WIDTH-1:0] cnt;
     reg running;
+    wire last = &cnt;
+    wire [CNT_WIDTH-1:0] nxt = cnt + 1'b1;
+    integer k;
 
     always @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
             cnt     <= {CNT_WIDTH{1'b0}};
             running <= 1'b0;
             pulse   <= 1'b0;
-        end else if (trigger) begin
-            // (Re)start the pulse window
-            cnt     <= {CNT_WIDTH{1'b0}};
-            running <= 1'b1;
-            pulse   <= 1'b1;
-        end else if (running) begin
-            if (cnt == {CNT_WIDTH{1'b1}}) begin
+        end else begin
+            for (k = 0; k < CNT_WIDTH; k = k + 1)
+                if (trigger[(k / SLICE) % 3])     cnt[k] <= 1'b0;
+                else if (running && !last)       cnt[k] <= nxt[k];
+            if (trigger[0]) begin
+                running <= 1'b1;
+                pulse   <= 1'b1;
+            end else if (running && last) begin
                 running <= 1'b0;
                 pulse   <= 1'b0;
-            end else begin
-                cnt <= cnt + 1'b1;
             end
         end
     end
@@ -520,7 +528,7 @@ module doorbell_top_lowpower #(
     blink_pulse #(.CNT_WIDTH(BLINK_BITS)) u_blink (
         .clk     (gated_clk),
         .rst_n   (rst_n),
-        .trigger (press_pulse),
+        .trigger ({3{press_pulse}}),
         .pulse   (led_blink)
     );
 

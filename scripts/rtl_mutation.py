@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """rtl_mutation.py <outdir> : mutation check of tb/tb_features.v (checklist 19: every testbench fails if an injected bug is present).
 Each mutant is one exact text replacement in a copy of rtl/doorbell.v or rtl/doorbell_chip.v. The unmutated RTL must pass, every
-mutant must make tb_features report fails > 0 (small-size configuration: DB=3 BL=7 ID=9, all tests incl. sleep, random 150k cycles).
+mutant must make tb_features report fails > 0 (small-size configuration: DB=3 BL=7 ID=9 SL=2, all tests incl. sleep, random 150k cycles; SL=2 makes all three blink-trigger copies drive logic).
 A mutant that is not detected, or a replacement that does not apply exactly once, fails the run.
 Note: `rst_sync_0 <= 1'b1` (instead of `<= rst_n_c`) was tried and is an equivalent mutant (the else branch only runs when rst_n_c is 1), so it is not in the list."""
 import os, re, subprocess, sys, shutil
@@ -17,8 +17,8 @@ M = [  # id, file, old, new, what
  ('M06', 'core', "assign rise_pulse = sig_in & ~sig_prev;", "assign rise_pulse = sig_in;", 'edge detector passes the level'),
  ('M07', 'core', "4'd4: seg_out = 7'b1100110;", "4'd4: seg_out = 7'b1100111;", 'digit 4 decodes wrong'),
  ('M08', 'core', "4'd9: seg_out = 7'b1101111;", "4'd9: seg_out = 7'b1101110;", 'digit 9 decodes wrong'),
- ('M09', 'core', "if (cnt == {CNT_WIDTH{1'b1}}) begin\n                running", "if (cnt == {CNT_WIDTH{1'b1}} - 1'b1) begin\n                running", 'blink one cycle short'),
- ('M10', 'core', "end else if (trigger) begin", "end else if (trigger && !running) begin", 'blink does not retrigger'),
+ ('M09', 'core', "wire last = &cnt;", "wire last = (cnt == {CNT_WIDTH{1'b1}} - 1'b1);", 'blink one cycle short'),
+ ('M10', 'core', "if (trigger[(k / SLICE) % 3])     cnt[k] <= 1'b0;", "if (trigger[(k / SLICE) % 3] && !running) cnt[k] <= 1'b0;", 'blink counter does not restart on a new press'),
  ('M11', 'core', "else if (sat)     sleep_out <= 1'b1;", "else if (1'b0)     sleep_out <= 1'b1;", 'never sleeps'),
  ('M12', 'core', "if (activity[0])  sleep_out <= 1'b0;", "if (1'b0)  sleep_out <= 1'b0;", 'press does not wake'),
  ('M13', 'core', "if (activity[(k / 8) % 3])  idle_cnt[k] <= 1'b0;", "if (1'b0)  idle_cnt[k] <= 1'b0;", 'press does not restart the idle timer'),
@@ -29,8 +29,9 @@ M = [  # id, file, old, new, what
  ('M18', 'chip', "rst_sync_1 <= rst_sync_0;", "rst_sync_1 <= rst_n_c;", 'reset synchroniser one stage short'),
  ('M19', 'chip', "always @(posedge clk_c or negedge rst_n_c) begin", "always @(posedge clk_c) begin", 'reset synchroniser asserts synchronously'),
  ('M20', 'chip', "    INVR05 u_drv_led_4 (.IN1(drv_led[3]), .OUT1(drv_led[4]));", "    assign drv_led[4] = drv_led[3];", 'led inverter chain odd (polarity)'),
+ ('M21', 'core', "if (!rst_n) press_blink2 <= 1'b0; else press_blink2 <= press_pulse;", "if (!rst_n) press_blink2 <= 1'b0; else press_blink2 <= 1'b0;", 'top slice of the blink counter never restarted'),
 ]
-SIM = ['-g2012', '-DDB=3', '-DBL=7', '-DID=9']
+SIM = ['-g2012', '-DDB=3', '-DBL=7', '-DID=9', '-DSL=2']
 def run(m):
     mid, which, old, new, what = m
     d = os.path.join(out, mid); os.makedirs(d, exist_ok=True)

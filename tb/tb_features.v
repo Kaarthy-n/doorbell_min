@@ -19,6 +19,9 @@
 `ifndef ID
  `define ID 24
 `endif
+`ifndef SL
+ `define SL 8      // counter bits per blink-trigger copy: 8 in the chip, 2 in the small configuration so all three copies drive logic
+`endif
 module tb_features;
   localparam integer DB = `DB, BL = `BL, ID = `ID;
   localparam integer ND = 1 << DB, NB = 1 << BL, NI = 1 << ID;
@@ -30,6 +33,7 @@ module tb_features;
   defparam dut.u_core.DEBOUNCE_BITS = `DB;
   defparam dut.u_core.BLINK_BITS    = `BL;
   defparam dut.u_core.IDLE_BITS     = `ID;
+  defparam dut.u_core.u_blink.SLICE = `SL;
 `endif
   always #5 clk = ~clk;                       // 10 ns period; the cell delays are zero in these runs
   integer cycle = 0; always @(posedge clk) cycle = cycle + 1;
