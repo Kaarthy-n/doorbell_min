@@ -28,7 +28,10 @@ What-if (STA-reported capacitance minus the wire part removed): nets 70 % as lon
 | 0 margins, restricted to the 50 worst nets (`set_dont_touch` elsewhere) | +430 | 142 / 277 / 20 |
 
 The only buffer the resizer can use (`BUFF00`, about 0.08 pF drive) is itself overloaded; it cannot insert the inverter pairs that would work (`INVR05`, 0.348 pF).
-This OpenROAD build has no `-skip_buffering`. Conclusion: structure has to be fixed before the resizer, in placement, synthesis and RTL, with at most a few explicit strong inverters.
+`repair_design` has no sizing-only mode: `-skip_buffering` exists only on `repair_timing` (setup fixing; present in this build and in current upstream) and never on `repair_design`,
+and with every buffer cell `dont_use` (`BUFF00`, `CDRI00`, `CDRI01`) it stops with `RSZ-0022 no buffers found`. So no other OpenROAD build changes this.
+Conclusion: structure has to be fixed before the resizer, in placement, synthesis and RTL, with at most a few explicit strong inverters. Drive-strength changes come from
+synthesis (step S2) or from a small explicit upsizing script of our own (swap the master of a violating driver for a stronger pin-compatible variant), not from the resizer.
 
 ## 2. What matters and what is bookkeeping (draft waiver classes)
 
