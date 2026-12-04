@@ -45,7 +45,7 @@ the placeholder `SNXXXX` and the GDS top cell is still `doorbell_chip`).
 **Not clean yet (x1.5, report only):** 200 cap violators (58 over 2x their limit), 48 slew, 38 fanout; clock-buffer
 outputs 4.1-5.7 ns against 1.5 ns; reset net falling edge 65.6 ns with removal not measured; the final GDS drops the
 SCL frame's unused pads, logo and texts (`merge_frame.py`). Positive slack is on hand-bracketed wire RC, not
-foundry-calibrated signoff. Comparison with RC0: [`docs/RC0_vs_RC1.md`](docs/RC0_vs_RC1.md).
+foundry-calibrated signoff. Comparison with RC0: [`docs/RC0_vs_RC1.md`](docs/RC0_vs_RC1.md). Prioritised open items: [`docs/OPEN_ITEMS.md`](docs/OPEN_ITEMS.md).
 
 Nothing generated or PDK-derived is in git (`scripts/pdk_guard.sh` checks). Known and explained electrical items:
 `docs/electrical_review.md`. Open before upload: silicon number and top-cell rename, silicon-number block, DRC deck
