@@ -143,6 +143,22 @@ $(O)/11_gls/.ok: $(O)/7_finish/.ok scripts/write_sdf.tcl scripts/gls.sh $(wildca
 	bash scripts/gls.sh | tee $(@D)/summary.txt
 	@touch $@
 
+# 11a -------------------------------------------------------------- RTL verification (checklist 15-19): tests, mutation check, coverage
+rtlverif: $(O)/11a_rtl/.ok
+$(O)/11a_rtl/.ok: rtl/doorbell.v rtl/doorbell_chip.v tb/tb_features.v tb/models/pad_stubs.v tb/coverage_exclusions.txt scripts/rtl_verify.sh scripts/rtl_mutation.py
+	@mkdir -p $(O)
+	bash scripts/rtl_verify.sh | tee $(O)/rtlverif_summary.txt
+	@grep -q 'RTL VERIF PASS' $(O)/rtlverif_summary.txt
+	@touch $@
+
+# 11b -------------------------------------------------------------- gate-level verification (checklist 20, 23): features + RTL-vs-gate compare
+glsverif: $(O)/11b_gls/.ok
+$(O)/11b_gls/.ok: $(O)/7_finish/.ok $(O)/2_synth/.ok tb/tb_features.v tb/tb_cmp.v scripts/gls_verify.sh scripts/gen_cmp.py scripts/netlist_mutation.py
+	@mkdir -p $(O)
+	bash scripts/gls_verify.sh | tee $(O)/glsverif_summary.txt
+	@grep -q 'GLS VERIF PASS' $(O)/glsverif_summary.txt
+	@touch $@
+
 # 12 --------------------------------------------------------------- GDS structure (checklist 7)
 structure: $(O)/12_structure/.ok
 $(O)/12_structure/.ok: $(O)/9_verify/.ok scripts/gds_structure.py
@@ -167,4 +183,4 @@ status:
 clean:
 	rm -rf $(O)
 
-.PHONY: all prep synth floorplan place cts route finish gds verify sta spice resetcheck gls structure package status clean
+.PHONY: all prep synth floorplan place cts route finish gds verify sta spice resetcheck gls rtlverif glsverif structure package status clean
