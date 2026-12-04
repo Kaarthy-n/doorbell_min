@@ -1,0 +1,87 @@
+# Plan: clock slew, capacitance / slew / fanout violators (A5, A6) without a buffer flood
+
+Status: plan, nothing implemented. Decisions already taken: no hand-planned buffer trees, no `CDRI01` (the PDK LEF is not edited), no `repair_design` buffering.
+Data: `scripts/analysis/violator_package.py` (violator CSV and per-net analysis), `docs/electrical_rule_violations_brief.md`.
+
+## 1. Facts this plan rests on (measured on the routed design, slow corner, wire RC x1.5)
+
+**What the 1.5 ns limit is.** In the Liberty, `max_transition` exists only on `BUFF00` and `INVR00`-`INVR05` (1.5 ns), and there is no `default_max_transition`. All 48 slew
+violators are `INVR01` (23) / `INVR02` (25) pins. The 950 pins in the all-pin 1.5 ns audit have no library limit: for them the real bound is the top of the delay and
+constraint tables. `DFCL11`: clock-to-Q and clear-to-Q tables stop at 1.5 ns input slew and 0.146 pF load; setup / hold tables stop at 4 ns. So the clock leaves
+(4.1-5.7 ns) are beyond the delay table by about 3x and slightly beyond the setup / hold table; the reset clear pins (14-65 ns) are far beyond.
+Pin capacitances: `DFCL11` D 0.046 pF, CLR 0.032 pF, C 0.015 pF.
+
+**STA is not just inaccurate beyond the tables, it is non-monotonic.** Reset driver delay vs wire RC x1.0 / 1.5 / 2.0: STA 44.1 / 37.2 / 19.9 ns, SPICE 57.0 / 70.4 / 83.7 ns.
+Any net far past its table range must be treated as "STA unverified".
+
+**Structure of the 200 capacitance violators.** 182 logic, 11 clock, 6 pad-bound, 1 reset. 113 are within 1.5x of the limit, 142 within 2x, 58 above 2x (49 logic, 8 clock,
+the reset net at 49x). Typical violator: 2 sinks, about 330 µm routed, wire two thirds of the load. 68 violators have a single load and 44 of those load a flop D pin
+(0.046 pF): on a 0.080 pF gate the D pin alone uses 58 % of the limit, leaving about 100 µm of wire. The worst nets are broadcast nets (fanout 15-23, 2-3.5 mm of wire).
+What-if (STA-reported capacitance minus the wire part removed): nets 70 % as long leave 139 of 200, 50 % as long 89; one drive step stronger leaves 125.
+
+**`repair_design` does not help (placed design, 417 cells).** Baseline 29 slew / 162 cap / 38 fanout.
+
+| Options | Cells added | Slew / cap / fanout after |
+|---|---|---|
+| 15 % margins, 600 µm wire limit | +764 (BUFF00) | 151 / 123 / 23 |
+| 0 margins | +556 | 202 / 246 / 32 |
+| 0 margins, restricted to the 50 worst nets (`set_dont_touch` elsewhere) | +430 | 142 / 277 / 20 |
+
+The only buffer the resizer can use (`BUFF00`, about 0.08 pF drive) is itself overloaded; it cannot insert the inverter pairs that would work (`INVR05`, 0.348 pF).
+This OpenROAD build has no `-skip_buffering`. Conclusion: structure has to be fixed before the resizer, in placement, synthesis and RTL, with at most a few explicit strong inverters.
+
+## 2. What matters and what is bookkeeping (draft waiver classes)
+
+| Class | Count / worst | Verdict |
+|---|---|---|
+| Clock leaves (8 x `INVR02`, 0.6-0.9 pF, 4.1-5.7 ns) | 11 cap, 18 slew; 4.6x | **Fix**: flop clock tables extrapolated, hold depends on edge time, crowbar current in all 78 flops every cycle |
+| Reset net (76 clears, 6.8-7.2 pF) | 49x, 65 ns at the pins | **Restructure**, although the SPICE-based check passes (removal margin +2.87 ns is thin; STA unverified) |
+| Logic nets more than 2x over | 49 (broadcast control nets, flop outputs) | **Fix structurally** (RTL / synthesis), few nets |
+| Logic nets within 1.5x | 113 | Waive with evidence (placement will shrink most) |
+| Pad-bound nets | 6 cap, 7 slew; at most 2x | Minor: put the last driver next to its pad |
+| All max-fanout violators (38) | 9.8x worst | Waive: fanout is only a stand-in for capacitance |
+
+Large setup slack (+105 to +152 ns) covers delay accuracy on data paths only. It does nothing for hold, removal, clock-pin behaviour, crowbar current or reliability.
+Waiver evidence to keep: a table by class (count, worst ratio, mechanism, evidence, margin, decision); a "stress STA" run (SPICE-derived or 4-5x derated delays annotated on the
+>2x nets, setup still passing); SPICE of the flop at the observed clock and clear slews; the stated operating envelope (VDD 4.5-5.5 V, temperature range, f_clk <= 5 MHz,
+board load <= 30 pF); a silicon plan (frequency / VDD sweep on first parts, since the slack says the design should run near 10 MHz).
+
+## 3. Steps, in order of effect per added cell. Each step: measure the violators and rerun the checks before the next one.
+
+**S1. Placement (0 cells).** Compact the standard cells into one region at 35-45 % local utilisation next to the pads in use, keep whitespace only if metal1 congests;
+`global_placement -routability_driven`, no timing-driven mode (every path has > 100 ns slack); padding on multi-pin cells instead of a spread core.
+Pad assignment: clock pad nearest the core centroid, the seven segment outputs on the side nearest the decoder, last inverter of each output chain next to its pad (depends on
+the bonding drawing, A8). Expected: 200 -> about 90-140 capacitance violators (what-if).
+
+**S2. Synthesis hygiene (0-few cells).** `dont_use` the 5- and 6-input gates (`NND500`, `NND600`, `NOR500`, `NOR600`, `AND500`, `NOR400`; limits 0.08-0.087 pF, ratios 1.8-5x) and prefer the
+stronger variant wherever one exists (one drive step stronger: 200 -> 125); cap / fanout aware mapping; ABC in area mode so it does not rebuild parallel carry logic.
+
+**S3. RTL (needs a decision, see section 4).**
+- Shared time-base: a free-running 2^10 prescaler (tick every 205 µs at 5 MHz) so the debounce, blink and sleep timers need 6, 10 and 14 bits instead of 16, 20 and 24:
+  about 20 fewer flops and their logic, and the broadcast clear / enable nets behind the worst violators. The prescaler needs no clear and probably no reset.
+- Explicit ripple-carry counters (`c[i] = c[i-1] & q[i-1]`, `c[0] = tick`) so the tick fans out to three places; `(* keep *)` on the carry wires if needed.
+- Async reset only on control / FSM flops (about 15); counters get a synchronous clear through the term they already have (reset held for at least 2 clock cycles).
+- Duplicate the remaining broadcast registers (about 6-8 loads each, `(* keep *)`); use `QB` of flops that drive 8 or more loads.
+
+**S4. Reset distribution (3-6 cells).** After S3 the async-clear net has about 16 loads: one or two `INVR05` from `rst_sync_1/QB` (polarity preserved, `(* keep *)`).
+If all 76 clears are kept: 4-6 `INVR05` from `QB`, 12-19 loads each, or about 12 leaves plus 3-4 mid-level cells. Rerun the SPICE-based check: removal can get worse when the
+tree is fast (the requirement falls to about +1 ns at a 5 ns edge, but the release is earlier), and extend the clock-slew grid to 8 ns (the real leaves reach 5.7 ns, the grid stops at 5).
+Optional: release on the falling edge of the clock.
+
+**S5. Clock tree (a few cells).** Restrict TritonCTS to `INVR05` leaves, about 16 leaves of 5-8 flops (`-sink_clustering_size 6-8`, `-sink_clustering_max_diameter` about 300-350 µm),
+under mid-level drivers; the cluster diameter, not its size, drives the leaf wire (leaves today are 78 % wire over 1.2-1.8 mm). The resizer takes its limits from the buffers in
+`-buf_list` unless `configure_cts_characterization` is set. Expected leaf slew about 2 ns. Hold is what binds: run hold at the fast and mixed corners and tag the worst paths
+with launch / capture leaf; SPICE a back-to-back `DFCL11` shift register at twice the worst clock slew (about 12 ns) at all five corners to show no race-through.
+
+**S6. Residual.** Fix the few nets still above 2x with an explicit `INVR05` pair or a duplicated driver (2-4 cells each); waive the rest with the table in section 2.
+
+## 4. Decisions needed before S3 and S1 (pad assignment)
+
+1. S3 changes the verified RTL: the timers run on a 205 µs tick (debounce, blink and sleep times change by up to one tick; the 5 MHz design has no stated tolerance), and the
+   counters lose their asynchronous reset. It needs your approval, and the RTL verification (`make rtlverif`, `make glsverif`) is rerun on the new design.
+2. S1 pad assignment must be consistent with the bonding drawing and the DIP pin-out (A8); the frame has 28 slots, the design uses 12 signal pads.
+3. Any change that alters the netlist (S2-S5) invalidates the packaged GDS, the gate-level results and the reset-check numbers: rerun them after the last change.
+
+## 5. Out of scope on purpose
+
+`repair_design` buffering (measured: worse), `CDRI01` (database refuses the two-output master; LEF not edited), a hand-planned buffer forest.
