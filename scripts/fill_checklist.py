@@ -134,7 +134,8 @@ ITEMS = [
 ]
 # Chk'd: ticked only where BOTH independent AI reviewers (Opus + Haiku, 2026-12-03, docs/submission/review/) found the
 # item fully met. This is NOT a human second-person sign-off; the PR approval by a person is still required.
-CHK = {25, 37, 39, 46, 50, 54, 88, 91, 92, 99}
+# 81: Chk'd by the owner by hand in the PDF, 2026-12-04 (human check).
+CHK = {25, 37, 39, 46, 50, 54, 81, 88, 91, 92, 99}
 assert len(PARAMS) == 10 and len(ITEMS) == 102, (len(PARAMS), len(ITEMS))
 for i, (_, n) in enumerate(ITEMS):
     assert len(n) <= 100, (i + 1, len(n), n)

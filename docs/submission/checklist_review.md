@@ -23,7 +23,7 @@ failed an item, its Built tick was removed. Where they disagreed, Built stays an
 | 28 pad placement | PASS | FAIL (placed by slot bbox) | Built only |
 | 35 same DEF for STA/LVS/GDS | FAIL | PASS | Built only |
 | 49 full-chip LVS | FAIL (no pad CDL patches) | PASS | Built only |
-| 81 never in git | PASS | UNVERIFIABLE (no final commit) | Built only |
+| 81 never in git | PASS | UNVERIFIABLE (no final commit) | Built; Chk'd by the owner 2026-12-04 |
 | 89 LEF without poly | FAIL (in-memory keepout) | PASS | Built only |
 | 98 set_wire_rc before CTS | PASS | FAIL | Built only |
 | 26 every frame pad instantiated | FAIL | FAIL | Built removed |
@@ -43,3 +43,7 @@ failed an item, its Built tick was removed. Where they disagreed, Built stays an
 3. **Clock-buffer outputs slew 4.1-5.7 ns against the 1.5 ns Liberty limit** (item 31).
 4. **DRC report** needs the deck's stated version (1.1, 16/09/2026) and per-rule counts (item 73).
 5. **Traceability:** the package records a GDS built from an uncommitted tree; commit, then rebuild the package.
+
+## Human checks
+
+- 2026-12-04: item 81 (nothing PDK-derived in git) Chk'd by the owner in the PDF.
