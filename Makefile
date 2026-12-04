@@ -5,7 +5,7 @@
 # inputs or its script change; everything after it reruns too. A failed stage leaves earlier ones intact.
 include env.mk
 include release.env
-export SILICON_NO DESIGN_NAME VERSION
+export SILICON_NO DESIGN_NAME VERSION SN_GDS SN_X_UM SN_Y_UM
 SHELL := /bin/bash
 .SHELLFLAGS := -eo pipefail -c
 O := out
@@ -95,7 +95,7 @@ $(O)/7_finish/.ok: $(O)/6_route/.ok scripts/finish.tcl scripts/pg_check.tcl
 
 # 8 ---------------------------------------------------------------- GDS
 gds: $(O)/8_gds/.ok
-$(O)/8_gds/.ok: $(O)/7_finish/.ok scripts/gds.sh scripts/fix_m2_stub.py scripts/patch_streamout.py scripts/merge_frame.py
+$(O)/8_gds/.ok: $(O)/7_finish/.ok scripts/gds.sh scripts/fix_m2_stub.py scripts/patch_streamout.py scripts/merge_frame.py release.env $(SN_GDS)
 	@mkdir -p $(@D)
 	bash scripts/gds.sh
 	@grep -vE 'No mapping for|FOREIGN name' $(@D)/streamout.log | grep -iE 'error|warning' && exit 1 || true

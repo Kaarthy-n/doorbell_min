@@ -10,9 +10,21 @@ if [ -n "$dirty" ] && [ "${ALLOW_DIRTY:-0}" != 1 ]; then
   echo "FAILED: working tree has uncommitted changes; commit first (or ALLOW_DIRTY=1 for a scratch package)"; echo "$dirty" | head; exit 1; fi
 rm -rf $D/release; mkdir -p $D/release/evidence
 { git rev-parse HEAD; [ -z "$dirty" ] && echo clean || echo "DIRTY (ALLOW_DIRTY=1)"; } | paste -sd' ' > $D/commit.txt
-cp out/8_gds/doorbell_chip.gds $D/release/$base.gds
+if [ -n "${SILICON_NO:-}" ]; then
+  "$KLAYOUT" -b -r scripts/rename_top.py -rd src="$PWD/out/8_gds/doorbell_chip.gds" -rd dst="$PWD/$D/release/$base.gds" -rd new="$SILICON_NO" > $D/rename_top.log 2>&1 \
+    && test -s $D/release/$base.gds || { echo "FAILED: top-cell rename"; cat $D/rename_top.log; exit 1; }
+  top=$SILICON_NO
+  # Checklist 44/45: SCL DRC and the structure check on the exact release file.
+  "$KLAYOUT" -b -r "$scl_drc_deck" -rd input="$PWD/$D/release/$base.gds" -rd top_cell=$top -rd report1="$PWD/$D/release_drc.lyrdb" > $D/release_drc.log 2>&1
+  python3 "$REF/11_physical_verification/scripts/summarize_klayout_drc.py" $D/release_drc.lyrdb > $D/release_drc_summary.txt 2>&1 \
+    || { echo "FAILED: SCL DRC on the release file"; head -30 $D/release_drc_summary.txt; exit 1; }
+  "$KLAYOUT" -b -r scripts/gds_structure.py -rd gds="$PWD/$D/release/$base.gds" -rd top=$top -rd die_um=3000 > $D/release_structure.txt 2>&1
+  ! grep -q '^FAIL' $D/release_structure.txt || { echo "FAILED: structure check on the release file"; grep '^FAIL' $D/release_structure.txt; exit 1; }
+else
+  top=doorbell_chip; cp out/8_gds/doorbell_chip.gds $D/release/$base.gds
+fi
 { echo "# DRC report for $base.gds"
-  echo "top_cell=doorbell_chip   (checklist 7: must be renamed to the silicon number before upload)"
+  echo "top_cell=$top"
   echo "klayout=$("$KLAYOUT" -v)"; echo "drc_deck_mtime=$(date -r "$scl_drc_deck" -Is)"
   echo "run_date=$(date -r out/9_verify/status.txt -Is)"; echo "gds_md5=$(md5sum $D/release/$base.gds | cut -d' ' -f1)"
   echo "source_commit=$(cat $D/commit.txt)"; echo
@@ -26,6 +38,8 @@ cp out/9_verify/drc_rules.txt             $E/drc_rules.txt
 cp out/10_sta/summary.txt                 $E/sta_summary.txt
 cp out/11_gls/summary.txt                 $E/gls_summary.txt
 cp out/12_structure/gds_structure.txt     $E/gds_structure.txt
+[ -f $D/release_structure.txt ] && cp $D/release_structure.txt $E/gds_structure_release.txt
+[ -f $D/release_drc_summary.txt ] && cp $D/release_drc_summary.txt $E/drc_summary_release_file.txt
 cp out/3_floorplan/pg_check.log           $E/power_grid_floorplan.log
 cp out/7_finish/pg_check.log              $E/power_grid_routed.log
 cp out/8_gds/fix_m2_stub.log              $E/fix_m2_stub.log

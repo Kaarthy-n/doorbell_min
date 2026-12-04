@@ -13,6 +13,13 @@ python3 scripts/drc_report.py "$scl_drc_deck" $D/drc.lyrdb > $D/drc_rules.txt 2>
 cp "$scl_cell_cdl" $D/
 python3 "$scl_verilog2spice" -spice "$D/$(basename "$scl_cell_cdl")" -verilog out/7_finish/chip_pwr.v \
     -output $D/$top.cdl -pos_pwr "$scl_power_net" -neg_pwr "$scl_ground_net" -delimiter > $D/verilog2spice.log 2>&1
+# The SCL frame's unused pad slots keep the frame's SPAD00/ASPAD00 (nothing from the frame is dropped): add them.
+python3 - "$D/$top.cdl" out/8_gds/frame_dummy_pads.cdl <<'PY'
+import sys
+cdl, add = sys.argv[1:]; L = open(cdl).read().split("\n"); extra = open(add).read().rstrip("\n")
+i = max(k for k, l in enumerate(L) if l.upper().startswith(".ENDS"))
+L[i:i] = [extra]; open(cdl, "w").write("\n".join(L))
+PY
 "$KLAYOUT" -b -r "$scl_lvs_deck" -rd input="$gds" -rd top_cell=$top -rd schematic1="$PWD/$D/$top.cdl" \
     -rd target_netlist1="$PWD/$D/${top}_extracted.cir" -rd report="$PWD/$D/$top.lvsdb" > $D/lvs.log 2>&1
 grep -q "Congratulations! Netlists match." $D/lvs.log && echo "LVS PASS" || echo "LVS FAIL"

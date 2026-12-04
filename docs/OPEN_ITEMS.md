@@ -17,7 +17,7 @@ Item numbers follow the SCL tape-out checklist v1.0 (§1: 1-11, §2: 12-21, §3:
 
 | # | | Item | Why it matters | Next action |
 |---|---|---|---|---|
-| 1 | 🔴 | Final GDS drops the SCL frame's 12 unused pad slots, the logo `OS_SCL_logo$1` and 36 texts | The upload must contain the frame as delivered; RC0 had the same defect | Ask eChipHub what the frame must contain; fix `scripts/merge_frame.py`; add a frame-content check to stage 12 |
+| 1 | 🟢 | Frame content: all 12 unused pad slots (6 SPAD00, 6 ASPAD00), the logo `OS_SCL_logo$1` and all 36 `PADn` / `PADn_OUT` labels are now in the final GDS; `merge_frame.py` fails if anything from the frame is missing; the 12 pads are in the LVS schematic. DRC 0, LVS match | The upload must contain the frame as delivered (owner decision: nothing dropped) | Human check; confirm with eChipHub that the dummy pads and logo are as expected; pad pitch (item 102) still open |
 | 2 | 🔴 | Reset net: falling edge 65.6 ns at the flops, removal not measured | A slow release can let flops leave reset on different clock edges | Measure removal / recovery in STA; if short, replicate the reset synchronizer flop in RTL |
 | 3 | 🔴 | Self-checking verification of every feature (debounce, counter 9→0 wrap, blink, sleep, reset during operation), RTL-vs-gate cycle compare with a negative control | Today only reset + 3 presses and the sleep-FSM equivalence are checked | Write the tests; run them on RTL, zero-delay and SDF netlists in stage 11 |
 | 4 | 🔴 | Antenna on long 2-metal nets: no rule in the SCL deck, not checked | Gate damage in fabrication cannot be fixed afterwards | Ask eChipHub; if a rule exists, run the check and add diodes / jumpers |
@@ -28,7 +28,7 @@ Item numbers follow the SCL tape-out checklist v1.0 (§1: 1-11, §2: 12-21, §3:
 | 9 | 🟡 | Wire RC is a hand bracket (×0.5-×2.0), no RCX / SPEF | Positive slack is an estimate | Write the basis; ask eChipHub for RC data |
 | 10 | 🟡 | Static IR / EM not ported from RC0 | RC0 showed 2.8 / 11.5 mV, low risk | Port `analyze_power_grid` as a stage |
 | 11 | 🟡 | Lint and CDC review not run | Single clock, 2-flop input sync; low risk | Verilator lint; short CDC note |
-| 12 | 🔵 | Silicon number, top-cell rename, silicon-number block | Required by eChipHub | Set `SILICON_NO` in `release.env` when received |
+| 12 | 🟢 | Silicon number OS0417: block `OS0417_SN` (`OS0417.gds`) inserted unmodified as a child cell at (400, 400) µm; top cell renamed to `OS0417` in the release file; SCL DRC (0 violations) and structure check rerun on the exact release file | Required by eChipHub | Re-tick items 27, 53, 57, 71, 45 after a human check; confirm the block position with eChipHub together with A1 |
 | 13 | 🔵 | DRC deck from the portal on the day of the final run | Item 44 | Download, rerun `make`, compare deck SHA-256 |
 
 ## B. SCL checklist open items (priority order)
@@ -37,9 +37,6 @@ Item numbers follow the SCL tape-out checklist v1.0 (§1: 1-11, §2: 12-21, §3:
 
 | Item | § | What is missing | Action (see A) |
 |---|---|---|---|
-| 26 | 3 | Frame pads not in GDS; 12 of 28 slots empty | A1 |
-| 100 | 11 | Logo not in GDS | A1 |
-| 56 | 7 | GDS not compared with the PDK frame / cell GDS | A1 (frame-content check) |
 | 42 | 5 | Reset removal not measured, no operating rule | A2 |
 | 15, 16, 17, 18, 19, 20 | 2 | Verification plan, test IDs, code and functional coverage, self-checking tests, gate-level run of the synth netlist | A3 |
 | 23 | 3 | No RTL-vs-gate cycle compare / formal | A3 |
@@ -60,7 +57,6 @@ Item numbers follow the SCL tape-out checklist v1.0 (§1: 1-11, §2: 12-21, §3:
 | 33, 90 | 4, 11 | Undeclared metal / floating inputs not checked | Script check on the routed DB |
 | 32 | 4 | Antenna in the router not run | A4 |
 | 55, 58 | 7 | Off-grid frame points not in the DRC report; layers not compared with the SCL layer map | Extend `gds_structure.py` |
-| 59 | 7 | Orientation logo position not checked | A1 |
 | 24 | 3 | Floating cell inputs not separately checked | Netlist check in stage 7 |
 | 12 | 2 | No RTL freeze tag | Tag after A2-A6 |
 
@@ -68,7 +64,6 @@ Item numbers follow the SCL tape-out checklist v1.0 (§1: 1-11, §2: 12-21, §3:
 
 | Item | § | What is missing |
 |---|---|---|
-| 53, 57, 71 | 7, 10 | Silicon number: top-cell name, silicon-number block, file names |
 | 44, 45 | 6 | Portal deck of the day; DRC on the exact upload file |
 | 72, 74, 77, 78, 79 | 10 | MD5 on the uploaded copy, submission form, dry run, upload, feedback-window owner |
 | 52 | 7 | Upload bundle contents |
@@ -97,6 +92,8 @@ Item numbers follow the SCL tape-out checklist v1.0 (§1: 1-11, §2: 12-21, §3:
 |---|---|---|
 | 73 | 10 | `_drc.txt` has deck v1.1 (16/09/2026) and all 71 per-rule counts (`scripts/drc_report.py`) |
 | 22, 28, 35, 49, 89, 98 | 3, 4, 6, 11 | Built, split AI verdict: need a human Chk'd |
+| 26, 56, 59, 100 | 3, 7, 11 | Frame pads, frame comparison (merge-time content check), logo position (logo sits inside the bottom-left CORNER cell, as delivered), logo: now in the GDS; need Built tick and a human Chk'd (A1) |
+| 27, 53, 57, 71 | 4, 7, 10 | Silicon number OS0417: block, top cell, file names (A12) |
 
 ### ⚪ N/A
 

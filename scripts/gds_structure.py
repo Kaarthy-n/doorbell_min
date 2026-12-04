@@ -18,8 +18,9 @@ tops = list(ly.top_cells())
 out('PASS' if len(tops) == 1 else 'FAIL', 'top cells: %d (%s)' % (len(tops), ', '.join(c.name for c in tops)))
 t = tops[0]
 out('PASS' if t.name == want_top else 'FAIL', 'top cell name %s (expected %s)' % (t.name, want_top))
-out('WARN', 'eChipHub requires the top cell to be named exactly as the silicon number; '
-            'rename at submission (top is currently %s)' % t.name)
+if t.name == 'doorbell_chip':
+    out('WARN', 'eChipHub requires the top cell to be named exactly as the silicon number; '
+                'rename at submission (top is currently %s)' % t.name)
 out('PASS' if abs(ly.dbu - 0.001) < 1e-12 else 'FAIL', 'database unit %g um' % ly.dbu)
 bb = t.dbbox()
 ok = abs(bb.left) < 1e-9 and abs(bb.bottom) < 1e-9 and abs(bb.right - die) < 1e-6 and abs(bb.top - die) < 1e-6
