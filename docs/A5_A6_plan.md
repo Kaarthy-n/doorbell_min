@@ -128,6 +128,24 @@ extrapolated delay goes negative. It is the table-extrapolation artifact of sect
 2-input gates, so its load grows from 8 to 15. The RTL already splits two sibling registers for this reason (`press_sleep0/1/2`); splitting `press_blink` the same way (function-preserving,
 a few cells) is the targeted fix, after which E4 should pass at every scale.
 
+### Other open-source tools measured (branch `abc-fanout`; baseline synthesis and the new clock tree unless noted; slow corner, wire RC x1.5)
+
+| Variant | Cells (synthesis) | Slew / cap / fanout | Cap >2x (>5x) |
+|---|---|---|---|
+| Baseline | 413 | 37 / 202 / 38 | 51 (8) |
+| ABC constraint mode, default script (`buffer; upsize; dnsize`; adds 11 `BUFF00`; the delay target changes nothing) | 424 | 50 / 208 / 42 | 47 (16) |
+| ABC `upsize; dnsize` only, no `buffer` | 508 | 72 / 257 / 66 | 67 (19) |
+| 2-input-only synthesis (E4) + ABC constraint mode | 531 | 31 / 119 / 18 | 21 (12) |
+| 2-input-only synthesis (E4) + ABC `upsize; dnsize` only | 604 | 34 / 130 / 19 | 24 (8) |
+| Qflow `vlogFanout -F 8` (44 buffers added; `-c 80` and `-c 30` give the same netlist) | 413 + 44 | 116 / 252 / 60 | 81 (31) |
+| Qflow `vlogFanout -F 16` (16 buffers) | 413 + 16 | 62 / 211 / 51 | 63 (21) |
+| Qflow `vlogFanout -L -c 30` (load balancing only, no buffers) | 413 | 37 / 202 / 38 (identical to baseline, 0 gates changed) | 51 (8) |
+| 2-input-only synthesis (E4) + `vlogFanout -F 8` | 521 + 4 | 80 / 157 / 35 | 42 (31) |
+| *Reference: E4 alone* | *521* | *16 / 108 / 14* | *17 (8)* |
+
+None helps; the buffer-inserting modes make the violators worse for the same reason as `repair_design`: the only buffer is the weak 0.08 pF `BUFF00`, which is itself overloaded. The sizing
+modes find nothing to size (only the 2-input gates have stronger variants) or add logic. Not adopted. Hooks are kept on the branch (`ABC_LINE`, `VFO_OPTS` in the synthesis step).
+
 ## 4. Decisions needed before S3 and S1 (pad assignment)
 
 1. S3 changes the verified RTL: the timers run on a 205 µs tick (debounce, blink and sleep times change by up to one tick; the 5 MHz design has no stated tolerance), and the
