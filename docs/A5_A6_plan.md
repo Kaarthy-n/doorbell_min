@@ -95,6 +95,24 @@ wire-RC scales. That makes the clock tree (S5, and S1 placement) a prerequisite 
 the clock leaves and the reset net, which S3 / S4 / S5 address. Variation between runs is of the order of +/-10 cap violators, so single-digit differences are not meaningful.
 Tooling: branch `synth-s2` (`SYNTH_DROP` in `scripts/prep.py`, `scripts/analysis/viol_summary.py`).
 
+### S5 measured (clock tree; baseline synthesis and placement, slow corner, wire RC x1.5; hold in the last column is the minimum over wire RC x0.5-x2.0)
+
+| Variant | Clock buffers | Worst leaf slew / cap | Skew | Clock-net violators (slew / cap) | Setup / min hold |
+|---|---|---|---|---|---|
+| Current flow (INVR02-INVR05 allowed) | 11 | 5.7 ns / 4.6x | 1.18 ns | 18 / 10 | +123.2 / +1.10 ns |
+| `INVR05` only (cluster size, diameter, characterization, clustering levels, cluster buffer, `-balance_levels`: no effect, identical tree) | 11 | 2.7 ns / 2.5x | 0.90 ns | 18 / 10 | +125.2 / +1.07 |
+| `INVR05` + `-distance_between_buffers` 150-200 µm | 15 | 2.9 ns / 2.5x | 0.85 ns | 11 / 9 | +125.2 / +1.07 |
+| `INVR05` + `-num_static_layers` 1-2 | 11 | 3.4 ns / 3.3x | 1.55 ns | 18 / 10 | +124.4 / +1.08 |
+| **`INVR05` + CTS-time fanout limit 8 or 6** | **27** | **1.5 ns / 1.3x** | **0.84 ns** | **6 / 11** | **+125.6 / +1.06** |
+| `INVR05` + CTS-time fanout limit 5 or 4 | 59 | 1.6 ns / 1.4x | 0.99 ns | 5 / 2 | +125.8 / +1.06 |
+
+Why the cluster options never changed anything (TritonCTS source, `HTreeBuilder.cpp` / `TritonCTS.cpp`): the H-tree stops splitting as soon as a region has fewer sinks than
+`min(15, fanout limit)`; 15 is a hard-coded default with no Tcl option, and our 10-sink leaf regions were already below it. The fanout limit is the smaller of the buffer's Liberty
+`max_fanout` (`INVR05` 24, `INVR02` 12) and an SDC `set_max_fanout` on the top cell. Setting `set_max_fanout 8 [current_design]` inside `scripts/cts.tcl` only (never saved, signoff STA
+does not see it) makes leaf regions of at most 7 sinks: 27 buffers, leaf slew within the 1.5 ns library limit, leaf cap 1.3x, skew 0.84 ns. Limits 5 and 4 add 32 more cells for no further gain.
+Adopted as the default in `scripts/cts.tcl` (branch `synth-s2`): `INVR05` only and a fanout limit of 8. Full flow with it: router 0 violations, SCL DRC 0 (71 rules), LVS match, STA pass
+(setup +125.6 ns, hold +1.13 ns at x1.5, positive at every scale). The remaining clock-net violators are marginal (leaf slew at the 1.5 ns limit, cap at most 1.3x).
+
 ## 4. Decisions needed before S3 and S1 (pad assignment)
 
 1. S3 changes the verified RTL: the timers run on a 205 µs tick (debounce, blink and sleep times change by up to one tick; the 5 MHz design has no stated tolerance), and the
