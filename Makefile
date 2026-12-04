@@ -117,6 +117,14 @@ $(O)/10_sta/.ok: $(O)/7_finish/.ok scripts/sta.tcl scripts/sta_summary.py
 	python3 scripts/sta_summary.py $(@D) | tee $(@D)/summary.txt
 	@touch $@
 
+# 10b -------------------------------------------------------------- async reset recovery / removal (checklist 42)
+resetcheck: $(O)/10b_reset/.ok
+$(O)/10b_reset/.ok: $(O)/7_finish/.ok scripts/sta_reset_check.tcl scripts/reset_check.py sdc/doorbell.sdc
+	@mkdir -p $(@D)
+	@for sc in slow fast; do for s in 0.5 1.0 1.5 2.0; do SCENE=$$sc RC_SCALE=$$s $(OR) -no_splash -exit scripts/sta_reset_check.tcl > $(@D)/reset_$${sc}_$$s.log 2>&1; grep -q RSTCHK_DONE $(@D)/reset_$${sc}_$$s.log || { echo "reset check $$sc x$$s failed"; exit 1; }; done; done
+	python3 scripts/reset_check.py $(@D) | tee $(@D)/summary.txt
+	@touch $@
+
 # 11 --------------------------------------------------------------- SDF + simulations
 gls: $(O)/11_gls/.ok
 $(O)/11_gls/.ok: $(O)/7_finish/.ok scripts/write_sdf.tcl scripts/gls.sh $(wildcard sim/*.v) rtl/doorbell.v rtl/doorbell_chip.v
@@ -151,4 +159,4 @@ status:
 clean:
 	rm -rf $(O)
 
-.PHONY: all prep synth floorplan place cts route finish gds verify sta gls structure package status clean
+.PHONY: all prep synth floorplan place cts route finish gds verify sta resetcheck gls structure package status clean
