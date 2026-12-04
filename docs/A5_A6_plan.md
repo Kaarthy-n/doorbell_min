@@ -78,6 +78,23 @@ with launch / capture leaf; SPICE a back-to-back `DFCL11` shift register at twic
 
 **S6. Residual.** Fix the few nets still above 2x with an explicit `INVR05` pair or a duplicated driver (2-4 cells each); waive the rest with the table in section 2.
 
+### S2 measured (full flow from a clean build per variant, slow corner, wire RC x1.5; the cells below were hidden from synthesis only)
+
+| Variant (cells dropped for synthesis) | Cells / area | Setup / hold at x1.5 | Slew / cap / fanout violators | Cap violators <=1.5x / 1.5-2x / >2x (>5x) | Flow gate |
+|---|---|---|---|---|---|
+| Baseline (as is) | 413 / 3543 | +123.2 / +1.23 ns | 48 / 200 / 38 | 113 / 29 / 58 (8) | pass |
+| E1: weak 2-input gates (`NND200`, `NOR200`, `OR2100`; stronger `*201` variants used instead) | 413 / 3543 | +123.3 / +1.18 | 45 / 184 / 38 | 105 / 27 / 52 (11) | pass |
+| E2: E1 + 5- and 6-input gates (`NND500/600`, `NOR500/600`, `AND500`, `NOR400`) | 398 / 3515 | +105.8 / **-1.05** | 34 / 186 / 32 | 116 / 22 / 48 (8) | **hold fails at x1.5 and x2.0** (-1.05, -9.87 ns) |
+| E3: E2 + all remaining 4- and 7-input gates and `XOR300` | 416 / 3525 | +114.6 / +1.22 | 37 / 161 / 34 | 88 / 25 / 48 (8) | pass |
+| E4: only 2-input gates, inverters, flops, `XOR200`, `XNR200`, `MX2100` | 521 / 3586 | +99.2 / +1.27 | 24 / **104** / 14 | 68 / 9 / **27** (8) | **hold fails at x2.0** (-1.82 ns) |
+
+Reading: dropping only the weak 2-input gates is worth about -8 % cap violators; removing wide gates helps further (-20 % at E3); going to 2-input gates only halves the cap violators
+(200 -> 104, >2x 58 -> 27, fanout 38 -> 14, slew 48 -> 24) for +26 % cells and +1 % area (the cells are small). The routed design is clean in every run (router 0 violations).
+The cost is hold: its margin is only about +1.1 ns and is limited by clock skew, so any netlist change reshuffles placement and clock tree and can push hold negative at the larger
+wire-RC scales. That makes the clock tree (S5, and S1 placement) a prerequisite for adopting the aggressive S2 variants. The remaining >2x nets in E4 are the broadcast control nets,
+the clock leaves and the reset net, which S3 / S4 / S5 address. Variation between runs is of the order of +/-10 cap violators, so single-digit differences are not meaningful.
+Tooling: branch `synth-s2` (`SYNTH_DROP` in `scripts/prep.py`, `scripts/analysis/viol_summary.py`).
+
 ## 4. Decisions needed before S3 and S1 (pad assignment)
 
 1. S3 changes the verified RTL: the timers run on a 205 µs tick (debounce, blink and sleep times change by up to one tick; the 5 MHz design has no stated tolerance), and the
