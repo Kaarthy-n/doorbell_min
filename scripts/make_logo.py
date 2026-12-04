@@ -45,7 +45,7 @@ reg = db.Region()
 for pts in (OUTER, INNER): reg += stroke(pts)
 spike = db.Region(db.Polygon([db.Point(int(round(x * 1000)), int(round(y * 1000))) for x, y in SPIKE]))
 reg += spike.rounded_corners(0, int(1800 * SCALE), 48)
-reg = reg.snapped(5, 5).merged()
+reg = reg.merged().smoothed(40).snapped(5, 5).merged()      # smooth first: drops the micro-edges where a cap disc meets a path, then the 5 nm grid
 bb = reg.bbox(); reg.move(-bb.left, -bb.bottom)
 wv = reg.width_check(2100, False, db.Metrics.Euclidian); sv = reg.space_check(1500, False, db.Metrics.Euclidian)
 print('polygons %d, bbox %.1f x %.1f um, area %.0f um2, vertices %d; own check: width<2.1um %d, space<1.5um %d'
