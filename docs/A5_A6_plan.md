@@ -113,6 +113,21 @@ does not see it) makes leaf regions of at most 7 sinks: 27 buffers, leaf slew wi
 Adopted as the default in `scripts/cts.tcl` (branch `synth-s2`): `INVR05` only and a fanout limit of 8. Full flow with it: router 0 violations, SCL DRC 0 (71 rules), LVS match, STA pass
 (setup +125.6 ns, hold +1.13 ns at x1.5, positive at every scale). The remaining clock-net violators are marginal (leaf slew at the 1.5 ns limit, cap at most 1.3x).
 
+### S2 rerun on the new clock tree (S5 defaults: INVR05 only, CTS fanout limit 8; slow corner, wire RC x1.5)
+
+| Variant | Cells / area | Hold at x0.5 / 1.0 / 1.5 / 2.0 | Slew / cap / fanout | Cap <=1.5x / 1.5-2x / >2x (>5x) | STA gate |
+|---|---|---|---|---|---|
+| Baseline synthesis | 413 / 3543 | +1.06 / +1.10 / +1.13 / +1.16 | 37 / 202 / 38 | 124 / 27 / 51 (8) | pass |
+| E2 (no 5-6 input gates) | 398 / 3515 | +0.94 / +0.88 / **-2.20** / **-11.01** | 23 / 191 / 31 | 131 / 20 / 40 (7) | fail |
+| E3 (no gates above 3 inputs) | 416 / 3525 | +1.06 / +1.09 / +1.12 / **+0.01** | 26 / 163 / 34 | 99 / 24 / 40 (8) | pass (no margin at x2.0) |
+| E4 (2-input gates only) | 521 / 3586 | +1.08 / +1.13 / +1.18 / **-2.14** | **16 / 108 / 14** | 81 / 10 / **17** (8) | fail at x2.0 only |
+
+The remaining hold failures are not real hold violations. The E4 x2.0 path (`_922_` -> `_478_` -> `_846_` -> `_897_`) has negative cell delays (`INVR01` -5.30 ns, `NND201` -1.13 ns):
+the launch flop `u_core.press_blink` drives 15 loads (0.89 pF, about 6x its 0.146 pF limit), the next inverter sees a 9.2 ns input slew against a 1.5 ns table, and the
+extrapolated delay goes negative. It is the table-extrapolation artifact of section 1, on one overloaded broadcast net. In E4 the gates that `press_blink` used to feed are decomposed into many
+2-input gates, so its load grows from 8 to 15. The RTL already splits two sibling registers for this reason (`press_sleep0/1/2`); splitting `press_blink` the same way (function-preserving,
+a few cells) is the targeted fix, after which E4 should pass at every scale.
+
 ## 4. Decisions needed before S3 and S1 (pad assignment)
 
 1. S3 changes the verified RTL: the timers run on a 205 µs tick (debounce, blink and sleep times change by up to one tick; the 5 MHz design has no stated tolerance), and the
