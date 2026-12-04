@@ -1,5 +1,6 @@
 # sta_reset_check.tcl — arrival times at every DFCL11 CLR pin and at the same flop's clock pin, one corner, one wire-RC scale.
 # The Liberty has no recovery/removal arcs, so the check is done on arrivals (scripts/reset_check.py applies the margins).
+# (Pin slew properties are not reported: they read 0.000 in a single-scene run, so they are not trustworthy here.)
 # Env: RC_SCALE (wire RC multiplier), SCENE (slow = max libs | fast = min libs). One scene only, so every arrival is same-corner.
 source scripts/common.tcl
 read_db out/6_route/route.odb
@@ -22,11 +23,10 @@ foreach clr [get_pins -hierarchical */CLR] {
     set inst [get_cells -of_objects $clr]
     set cpin [get_pins [get_full_name $inst]/C]
     set net  [get_full_name [get_nets -of_objects $clr]]
-    puts [format "RSTCHK %s %s clk_rise_max %.3f clk_rise_min %.3f clr_rise_min %.3f clr_rise_max %.3f clr_fall_min %.3f clr_fall_max %.3f slew_rise %.3f slew_fall %.3f" \
+    puts [format "RSTCHK %s %s clk_rise_max %.3f clk_rise_min %.3f clr_rise_min %.3f clr_rise_max %.3f clr_fall_min %.3f clr_fall_max %.3f" \
         [get_full_name $clr] $net \
         [get_property $cpin arrival_max_rise] [get_property $cpin arrival_min_rise] \
         [get_property $clr arrival_min_rise] [get_property $clr arrival_max_rise] \
-        [get_property $clr arrival_min_fall] [get_property $clr arrival_max_fall] \
-        [get_property $clr slew_max_rise] [get_property $clr slew_max_fall]]
+        [get_property $clr arrival_min_fall] [get_property $clr arrival_max_fall]]
 }
 puts "RSTCHK_DONE"

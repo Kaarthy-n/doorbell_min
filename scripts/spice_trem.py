@@ -106,10 +106,12 @@ def _bisect(corner, tclk, tclr, bad, good, ok, rising=True, n=6):
     return good
 
 if __name__ == '__main__':
-    conds = [(c, a, b) for c in ('slow', 'typ', 'fast') for a in TCLK for b in TCLR] + [(c, 2.0, 15.0) for c in ('slowfast', 'fastslow')]
+    # Liberty corners x all slews, and the two skew corners x all slews (the skew corners can be worse than slow and fast)
+    conds = [(c, a, b) for c in ('slow', 'typ', 'fast', 'slowfast', 'fastslow') for a in TCLK for b in TCLR]
+    if os.environ.get('ONLY') == 'skew': conds = [c for c in conds if c[0] in ('slowfast', 'fastslow')]   # add-on run, keeps an existing json
     if os.environ.get('QUICK'): conds = [('slow', 2.0, 15.0), ('fast', 2.0, 15.0)]
     with ThreadPoolExecutor(max_workers=os.cpu_count()) as ex: res = list(ex.map(lambda c: boundaries(*c), conds))
-    json.dump(res, open(os.path.join(out, 'spice_trem.json'), 'w'), indent=1)
+    json.dump(res, open(os.path.join(out, os.environ.get('OUTNAME', 'spice_trem.json')), 'w'), indent=1)
     f = lambda x: '   n/a' if x is None else '%+6.2f' % x
     print('DFCL11 async clear, SPICE (ngspice, SCL level-49 models, extracted cell). Times in ns, 50 % points.')
     print('corner     clk slew  CLR slew   t_rem   t_rec  capture-boundary  clk->Q')
