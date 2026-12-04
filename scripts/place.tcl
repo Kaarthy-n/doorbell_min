@@ -10,8 +10,8 @@ set_dont_use $dont_use_cells
 place_io_terminals -allow_non_top_layer {u_pad_*/PADIN u_pad_*/PAD}
 # 0.35 = SCL reference flow. Utilisation is ~14 % of the core (~28 % of the kept rows); 0.60 packed the busy
 # rows to 80-98 % and made routing slow on 2 metals (RC0 history).
-# PLACE_DENSITY (default 0.35) and PLACE_EXTRA (e.g. "-routability_driven") are experiment knobs: a higher density packs the same cells into a smaller area.
-set pdens [expr {[info exists ::env(PLACE_DENSITY)] ? $::env(PLACE_DENSITY) : 0.35}]
+# PLACE_DENSITY (default 0.55) and PLACE_EXTRA (e.g. "-routability_driven") are experiment knobs: a higher density packs the same cells into a smaller area.
+set pdens [expr {[info exists ::env(PLACE_DENSITY)] ? $::env(PLACE_DENSITY) : 0.55}]
 set pextra [expr {[info exists ::env(PLACE_EXTRA)] ? $::env(PLACE_EXTRA) : {}}]
 puts "PLACE settings: density $pdens, extra [expr {$pextra eq {} ? {none} : $pextra}]"
 global_placement -skip_io -density $pdens {*}$pextra

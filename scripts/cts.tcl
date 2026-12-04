@@ -17,7 +17,7 @@ set_wire_rc -clock  -resistance $r2 -capacitance $c2
 estimate_parasitics -placement
 set csize [expr {[info exists ::env(CTS_CLUSTER)] ? $::env(CTS_CLUSTER) : 24}]
 set cdiam [expr {[info exists ::env(CTS_DIAM)] ? $::env(CTS_DIAM) : 0}]
-puts "CTS extra: [expr {[info exists ::env(CTS_EXTRA)] ? $::env(CTS_EXTRA) : {none}}]"
+puts "CTS extra: [expr {[info exists ::env(CTS_EXTRA)] ? $::env(CTS_EXTRA) : {-distance_between_buffers 200 (default)}}]"
 puts "CTS settings: wire RC x$s, sink cluster size $csize, max diameter [expr {$cdiam ? "$cdiam um" : "default"}]"
 # BUFF00 (0.080 pF, the only buffer) gave a 6-level, 63-cell tree with an 11 ns root slew in RC0.
 # No dummy loads: they break LVS pin matching.
@@ -29,11 +29,11 @@ set root [expr {[info exists ::env(CTS_ROOT)] ? $::env(CTS_ROOT) : {INVR05}}]
 if {[info exists ::env(CTS_CHAR)]} { eval configure_cts_characterization $::env(CTS_CHAR) }
 # CTS_FANOUT: TritonCTS stops splitting the H-tree when a region has fewer sinks than min(15, the fanout limit it reads from the buffer's Liberty pin and from an SDC
 # set_max_fanout on the top cell). Setting the SDC limit here (not saved, signoff STA does not see it) is what makes the leaf clusters smaller.
-set cfan [expr {[info exists ::env(CTS_FANOUT)] ? $::env(CTS_FANOUT) : 8}]   ;# default 8: 27 buffers, leaf slew <= 1.5 ns, leaf cap <= 1.3x
+set cfan [expr {[info exists ::env(CTS_FANOUT)] ? $::env(CTS_FANOUT) : 6}]   ;# default 6 (with -distance_between_buffers 200): 31 clock buffers, no clock-net slew violators
 if {$cfan} { set_max_fanout $cfan [current_design]; puts "CTS max fanout (top cell): $cfan" }
 puts "CTS buffers: $bufs, root $root, characterization [expr {[info exists ::env(CTS_CHAR)] ? $::env(CTS_CHAR) : {default}}]"
 clock_tree_synthesis -root_buf $root -buf_list $bufs \
-    -sink_clustering_enable -dont_use_dummy_load {*}$opts {*}[expr {[info exists ::env(CTS_EXTRA)] ? $::env(CTS_EXTRA) : {}}]
+    -sink_clustering_enable -dont_use_dummy_load {*}$opts {*}[expr {[info exists ::env(CTS_EXTRA)] ? $::env(CTS_EXTRA) : {-distance_between_buffers 200}}]
 
 # TritonCTS has no parity control: its depth comes from clustering (3 levels here = every flop on the falling edge).
 # If all flops share one odd depth, add one INVR05 next to the root inverter, between clk_c and the tree.

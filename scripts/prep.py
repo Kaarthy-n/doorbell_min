@@ -30,7 +30,11 @@ def drop_cell(text, name):
 core = open(os.path.join(ref, 'lib', 'cp8d_core_max.lib')).read()
 core, n = pad.subn(r'\1\2"\3"', core)
 # SYNTH_DROP (space separated cell names): extra cells hidden from synthesis only (the OpenROAD stages still see the full library).
-drops = ['AND200', 'INVR00'] + os.environ.get('SYNTH_DROP', '').split()
+# Default: synthesis may only use 2-input gates, inverters, flops, XOR200/XNR200 and MX2100 (all other gates have no stronger
+# variant, and a weak multi-input gate driving a long net is what causes the slew/cap violations). SYNTH_DROP overrides the list.
+E4 = ('NND200 NOR200 OR2100 NND500 NND600 NOR500 NOR600 AND500 NOR400 NND400 AND400 OR4100 AOI400 OAI400 '
+      'NND700 NOR700 XOR300 NND300 NOR300 AND300 OR3100 ADNR00 ORND00')
+drops = ['AND200', 'INVR00'] + os.environ.get('SYNTH_DROP', E4).split()
 for c in drops:
     core = drop_cell(core, c)
 open(os.path.join(out, 'cp8d_core_max.lib'), 'w').write(core)
