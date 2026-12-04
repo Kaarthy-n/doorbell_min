@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """netlist_mutation.py <netlist.v> <outdir> [n] : negative control for the RTL-vs-gate compare (tb/tb_cmp.v).
-Picks n two-input gates (NND200 <-> NOR200, AND201 <-> OR2100) whose logic cone feeds the counter, debouncer, edge detector, blink
+Picks n two-input gates (NND200 <-> NOR200, NND201 <-> NOR201, AND201 <-> OR2100/OR2101) whose logic cone feeds the counter, debouncer, edge detector, blink
 or sleep-FSM low bits (found by walking back from flop D pins), swaps the cell type in a copy of the netlist, and requires the
 compare to report mismatches. A mutant the compare does not catch fails the run (it would mean the compare is blind there)."""
 import os, re, subprocess, sys
@@ -31,7 +31,7 @@ for name, (typ, pins) in inst.items():
     if typ.startswith('DFCL') and 'D' in pins:
         q = pins.get('Q', '').lstrip('\\').strip()
         if any(q.startswith(f) for f in focus): walk(pins['D'], q, set())
-SWAP = {'NND200': 'NOR200', 'NOR200': 'NND200', 'AND201': 'OR2100', 'OR2100': 'AND201'}
+SWAP = {'NND200': 'NOR200', 'NOR200': 'NND200', 'AND201': 'OR2100', 'OR2100': 'AND201', 'NND201': 'NOR201', 'NOR201': 'NND201', 'OR2101': 'AND201'}
 cand = sorted(g for g in cone if inst[g][0] in SWAP)
 step = max(1, len(cand) // N); picks = cand[::step][:N]
 CELLS = os.path.expanduser('~/PDKs/scl_cp8d/libs.ref/digital_cp8d/verilog/cp8d.v')

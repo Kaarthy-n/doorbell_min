@@ -34,7 +34,12 @@ module tb_cmp;
     i = $urandom(seed);
     #1 rst_n = 0; #20 rst_n = 1; @(negedge clk); rst_n = 0; repeat (3) @(negedge clk); rst_n = 1; repeat (4) @(negedge clk);
     on = 1;
-    for (i = 0; i < npress; i = i + 1) begin hold(1, ND + 6); hold(0, ND + 24); presses = presses + 1; end   // clean presses: 11 by default, so the counter wraps 9 -> 0
+    for (n = 1; n <= 3; n = n + 1) begin hold(1, n); hold(0, 20); end                                          // bounce while the output is 0: 1-3 cycle pulses must reset the stability counter
+    for (i = 0; i < npress; i = i + 1) begin
+      hold(1, ND + 6);
+      if (i == 0) for (n = 1; n <= 3; n = n + 1) begin hold(0, n); hold(1, 20); end                              // bounce while the output is 1
+      hold(0, ND + 24); presses = presses + 1;
+    end                                                                                                          // clean presses: 11 by default, so the counter wraps 9 -> 0
     if (do_blink) repeat (NB + 100) @(negedge clk);                     // let one blink run to its end: every blink-counter bit toggles
     if (do_long) begin repeat (NI + 200) @(negedge clk); hold(1, ND + 6); hold(0, ND + 24); end   // sleep entry and wake
     j = 0;
