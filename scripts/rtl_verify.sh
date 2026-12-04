@@ -11,7 +11,7 @@ echo "test,config,seed,date,result,log" > $D/results.csv
 record() {  # log config seed
     grep -E '^TEST ' "$1" | while read -r _ id res _; do echo "$id,$2,$3,$today,$res,$1" >> $D/results.csv; done; }
 # 1 -------------------------------------------------------------------------------------------------------------------
-$IV -g2012 -DDB=3 -DBL=7 -DID=9 -o $D/small.vvp tb/models/pad_stubs.v rtl/doorbell.v rtl/doorbell_chip.v tb/tb_features.v > $D/small_build.log 2>&1 || { echo "RTL small COMPILE FAIL"; exit 1; }
+$IV -g2012 -DDB=3 -DBL=7 -DID=9 -DSL=2 -o $D/small.vvp tb/models/pad_stubs.v rtl/doorbell.v rtl/doorbell_chip.v tb/tb_features.v > $D/small_build.log 2>&1 || { echo "RTL small COMPILE FAIL"; exit 1; }
 for seed in 1 2 3 4 5; do
     $VV $D/small.vvp +long=1 +rcyc=2000000 +seed=$seed > $D/small_seed$seed.log 2>&1
     record $D/small_seed$seed.log small-3/7/9 $seed
