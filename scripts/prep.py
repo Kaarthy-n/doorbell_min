@@ -29,10 +29,12 @@ def drop_cell(text, name):
 
 core = open(os.path.join(ref, 'lib', 'cp8d_core_max.lib')).read()
 core, n = pad.subn(r'\1\2"\3"', core)
-for c in ('AND200', 'INVR00'):
+# SYNTH_DROP (space separated cell names): extra cells hidden from synthesis only (the OpenROAD stages still see the full library).
+drops = ['AND200', 'INVR00'] + os.environ.get('SYNTH_DROP', '').split()
+for c in drops:
     core = drop_cell(core, c)
 open(os.path.join(out, 'cp8d_core_max.lib'), 'w').write(core)
-print('cp8d_core_max.lib : %d padded strings fixed, AND200 and INVR00 removed' % n)
+print('cp8d_core_max.lib : %d padded strings fixed, removed for synthesis: %s' % (n, ' '.join(drops)))
 
 pads, n = pad.subn(r'\1\2"\3"', open(os.path.join(ref, 'lib', 'cp8d_pads_max.lib')).read())
 open(os.path.join(out, 'cp8d_pads_max.lib'), 'w').write(pads)
