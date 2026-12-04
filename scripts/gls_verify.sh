@@ -36,7 +36,7 @@ for n in synth routed; do
         l=$D/cmp_${n}_s$s.log; r=PASS; grep -q 'CMP_DONE mismatches=0' $l || r=FAIL
         echo "CMP,$n,$s,$today,$r,$l" >> $D/results.csv; [ $r = PASS ] || { echo "GLS $n compare seed $s FAIL"; fail=1; }
     done
-    echo "GLS $n: $(grep -h 'CMP flops' $D/cmp_${n}_s*.log | awk '{c+=substr($3,8)} END{print c}') cycles compared over 3 seeds, 78 flops + outputs; features: $(grep -c ",$n,.*PASS" $D/results.csv)/$(echo $tests | wc -w) tests PASS"
+    echo "GLS $n: $(grep -h 'CMP flops' $D/cmp_${n}_s*.log | awk '{c+=substr($3,8)} END{print c}') cycles compared over 3 seeds, 78 flops + outputs; features: $(grep -v "^CMP" $D/results.csv | grep -c ",$n,.*PASS")/$(echo $tests | wc -w) tests PASS; flops toggled in the compare: $(grep -h "TOGGLE flops_toggled" $D/cmp_${n}_s1.log | sed "s/.*=//")"
 done
 tail -2 $D/netlist_mutation.txt; grep -q 'NETLIST MUTATION PASS' $D/netlist_mutation.txt || fail=1
 echo "GLS VERIF $([ $fail -eq 0 ] && echo PASS || echo FAIL)"; exit $fail
