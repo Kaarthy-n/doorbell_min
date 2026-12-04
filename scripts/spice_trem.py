@@ -29,12 +29,17 @@ open(os.path.join(out, 'dfcl11.cdl'), 'w').write(cell)
 
 CORNERS = {'slow': ('wnwp49_5v', 85, 4.5), 'typ': ('tntp49_5v', 27, 5.0), 'fast': ('bnbp49_5v', -20, 5.5),
            'slowfast': ('wnbp49_5v', 27, 5.0), 'fastslow': ('bnwp49_5v', 27, 5.0)}
-TCLK = (0.5, 2.0, 5.0); TCLR = (1.0, 5.0, 15.0, 25.0)       # 30-70 % slews in ns
-EDGE = 100.0                                                 # ns
+TCLK = (0.5, 2.0, 5.0); TCLR = (1.0, 5.0, 15.0, 25.0, 50.0, 65.0)   # 30-70 % slews in ns; 50 and 65 ns bound the release edge of the 5-7 pF reset net
+WIDE = 40.0                                                  # CLR slews >= this need a later clock edge and a wider sweep (the ramp is slew/0.4 long)
+
+def timing(tclr):
+    """(clock edge ns, tran stop ns, sweep lo, sweep hi, step) """
+    return (300.0, 520.0, -130.0, 70.0, 4.0) if tclr >= WIDE else (100.0, 320.0, -30.0, 70.0, 2.0)
 
 def run(corner, tclk, tclr, delta):
     model, temp, vdd = CORNERS[corner]
     rc, rr = tclk / 0.4, tclr / 0.4                          # full-swing ramp times, ns
+    EDGE, TSTOP, _, _, _ = timing(tclr)
     cr = EDGE + delta
     net = f"""* DFCL11 recovery/removal  {corner} tclk={tclk} tclr={tclr} delta={delta}
 .include {os.path.abspath(mdir)}/mos/{model}
@@ -44,14 +49,14 @@ def run(corner, tclk, tclr, delta):
 VDD vdd 0 {vdd}
 VD d 0 {vdd}
 VCLR clr 0 PWL(0 0 {cr - rr/2:.4f}n 0 {cr + rr/2:.4f}n {vdd})
-VC c 0 PWL(0 0 {EDGE - rc/2:.4f}n 0 {EDGE + rc/2:.4f}n {vdd} 200n {vdd} {200 + rc:.4f}n 0)
+VC c 0 PWL(0 0 {EDGE - rc/2:.4f}n 0 {EDGE + rc/2:.4f}n {vdd} {EDGE + 100:.0f}n {vdd} {EDGE + 100 + rc:.4f}n 0)
 X1 c d clr qb q 0 vdd DFCL11
 CL q 0 50f
-.tran 0.02n 320n
+.tran {0.05 if tclr >= WIDE else 0.02}n {TSTOP:.0f}n
 .control
 run
-meas tran qmax MAX v(q) from=90n to=320n
-meas tran qfin FIND v(q) AT=300n
+meas tran qmax MAX v(q) from={EDGE - 10:.0f}n to={TSTOP:.0f}n
+meas tran qfin FIND v(q) AT={EDGE + 200:.0f}n
 meas tran tq TRIG v(c) VAL={vdd/2} RISE=1 TARG v(q) VAL={vdd/2} RISE=1
 .endc
 .end
@@ -62,7 +67,8 @@ meas tran tq TRIG v(c) VAL={vdd/2} RISE=1 TARG v(q) VAL={vdd/2} RISE=1
     g = lambda k: (lambda m: float(m.group(1)) if m else None)(re.search(r'^%s\s*=\s*([-+0-9.eE]+)' % k, o, re.M))
     return {'delta': delta, 'qmax': g('qmax'), 'qfin': g('qfin'), 'tq': g('tq'), 'vdd': vdd}
 
-def sweep(corner, tclk, tclr, lo=-30.0, hi=70.0, step=2.0):
+def sweep(corner, tclk, tclr):
+    _, _, lo, hi, step = timing(tclr)
     ds = [lo + k * step for k in range(int(round((hi - lo) / step)) + 1)]
     return [run(corner, tclk, tclr, d) for d in ds]
 

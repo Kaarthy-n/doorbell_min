@@ -29,4 +29,19 @@ foreach clr [get_pins -hierarchical */CLR] {
         [get_property $clr arrival_min_rise] [get_property $clr arrival_max_rise] \
         [get_property $clr arrival_min_fall] [get_property $clr arrival_max_fall]]
 }
+
+# The reset net itself: total / pin / wire capacitance and the driver pin's arrival (used by reset_check.py to replace the extrapolated STA
+# driver delay with a SPICE one: the net is ~48x beyond the Liberty load range).
+set rnet [get_nets rst_sync_1]
+set drv ""
+foreach p [get_pins -of_objects $rnet] { if {[get_property $p direction] eq "output"} { set drv $p } }
+puts "RSTNET_BEGIN"
+report_net -digits 4 rst_sync_1
+puts "RSTNET_END"
+if {$drv ne ""} {
+    puts [format "RSTDRV %s q_rise_min %.3f q_rise_max %.3f clk_rise_min %.3f clk_rise_max %.3f" [get_full_name $drv] \
+        [get_property $drv arrival_min_rise] [get_property $drv arrival_max_rise] \
+        [get_property [get_pins [get_full_name [get_cells -of_objects $drv]]/C] arrival_min_rise] \
+        [get_property [get_pins [get_full_name [get_cells -of_objects $drv]]/C] arrival_max_rise]]
+}
 puts "RSTCHK_DONE"

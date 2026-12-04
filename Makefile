@@ -126,10 +126,11 @@ $(O)/14_spice/.ok: scripts/spice_trem.py
 	@touch $@
 
 resetcheck: $(O)/10b_reset/.ok
-$(O)/10b_reset/.ok: $(O)/7_finish/.ok $(O)/14_spice/.ok scripts/sta_reset_check.tcl scripts/reset_check.py sdc/doorbell.sdc
+$(O)/10b_reset/.ok: $(O)/7_finish/.ok $(O)/14_spice/.ok scripts/sta_reset_check.tcl scripts/reset_check.py scripts/spice_reset_driver.py sdc/doorbell.sdc
 	@mkdir -p $(@D)
 	@for sc in slow fast; do for s in 0.5 1.0 1.5 2.0; do SCENE=$$sc RC_SCALE=$$s $(OR) -no_splash -exit scripts/sta_reset_check.tcl > $(@D)/reset_$${sc}_$$s.log 2>&1; grep -q RSTCHK_DONE $(@D)/reset_$${sc}_$$s.log || { echo "reset check $$sc x$$s failed"; exit 1; }; done; done
-	python3 scripts/reset_check.py $(@D) $(O)/14_spice/spice_trem.json | tee $(@D)/summary.txt
+	python3 scripts/spice_reset_driver.py $(@D) $(O)/14_spice/models | tee $(@D)/driver_summary.txt
+	python3 scripts/reset_check.py $(@D) $(O)/14_spice/spice_trem.json $(@D)/spice_driver.json | tee $(@D)/summary.txt
 	@touch $@
 
 # 11 --------------------------------------------------------------- SDF + simulations
