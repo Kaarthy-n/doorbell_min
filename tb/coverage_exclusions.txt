@@ -1,0 +1,2 @@
+# Code-coverage holes that are reviewed and excluded, with the reason (checklist 17). Format: file | text of the uncovered line | reason
+rtl/doorbell.v | default: seg_out = 7'b0000000; // blank for invalid input | unreachable: the BCD counter is reset to 0 and wraps 9->0, so it never holds 10-15 (T05, T10; mutation M02 shows the wrap is tested)
