@@ -48,7 +48,6 @@ Item numbers follow the SCL tape-out checklist v1.0 (§1: 1-11, §2: 12-21, §3:
 |---|---|---|---|
 | 31 | 4 | Clock slew over limit | A5 |
 | 40 | 5 | 200 cap / 48 slew / 38 fanout not explained or waived | A6 |
-| 38 | 5 | Output load 0.033 pF in STA, not the board load | Set the real load, rerun STA |
 | 61, 62, 63, 64 | 8 | Bonding drawing, power pins, pad types vs load, power-up input state | A7, A8 |
 | 48 | 6 | Density not checked | Ask eChipHub |
 | 30, 93 | 4, 11 | No blockage over the pad band | Add a routing blockage; rerun DRC / LVS |
@@ -91,6 +90,7 @@ Item numbers follow the SCL tape-out checklist v1.0 (§1: 1-11, §2: 12-21, §3:
 |---|---|---|
 | 73 | 10 | `_drc.txt` has deck v1.1 (16/09/2026) and all 71 per-rule counts (`scripts/drc_report.py`) |
 | 22, 28, 35, 49, 89, 98 | 3, 4, 6, 11 | Built, split AI verdict: need a human Chk'd |
+| 38 | 5 | Output load: the SDC load was never seen by the slow / fast scenes (SDC read before `define_scene`, STA used 0 pF); fixed in `sta.tcl`, `write_sdf.tcl`, `sta_reset_check.tcl`. STA now applies a stated 15 pF board load: output setup +147.89 ns, hold +11.91 ns at RC x1.5 (+140.4 / +13.36 at x2.0); 30 pF sensitivity +144.62 / +12.96. Layout, netlist and DEF byte-identical. Needs a Built tick, a human Chk'd and the real board capacitance (A7) |
 | 42 | 5 | Reset recovery / removal checked (SPICE t_rem/t_rec + derived gate + SPICE driver cross-check, margins positive) and operating rule written: needs a Built tick and a human Chk'd (A2) |
 | 26, 56, 59, 100 | 3, 7, 11 | Frame pads, frame comparison (merge-time content check), logo position (logo sits inside the bottom-left CORNER cell, as delivered), logo: now in the GDS; need Built tick and a human Chk'd (A1) |
 | 27, 53, 57, 71 | 4, 7, 10 | Silicon number OS0417: block, top cell, file names (A12) |

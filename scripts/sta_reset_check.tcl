@@ -5,8 +5,6 @@
 source scripts/common.tcl
 read_db out/6_route/route.odb
 read_libs {max min}
-read_sdc sdc/doorbell.sdc
-set_propagated_clock [all_clocks]
 set s $::env(RC_SCALE); set sc $::env(SCENE)
 set r1 [expr {0.07/1.7/1000.0*$s}];  set c1 [expr {(0.027e-3*1.7 + 2e-4)*$s}]
 set r2 [expr {0.04/2.0/1000.0*$s}];  set c2 [expr {(0.011e-3*2.0 + 2e-4)*$s}]
@@ -18,6 +16,9 @@ set_wire_rc -clock  -resistance $r2 -capacitance $c2
 estimate_parasitics -placement
 set corner [expr {$sc eq "slow" ? "max" : "min"}]
 define_scene $sc -mode default -liberty [list $scl(lib,$corner) $pads($corner)]
+# The SDC is read after the scenes exist: a set_load / set_input_delay read before define_scene is not seen by the scenes (STA used 0 pF on the outputs).
+read_sdc sdc/doorbell.sdc
+set_propagated_clock [all_clocks]
 puts "RSTCHK_HEADER scene=$sc rc=$s"
 foreach clr [get_pins -hierarchical */CLR] {
     set inst [get_cells -of_objects $clr]

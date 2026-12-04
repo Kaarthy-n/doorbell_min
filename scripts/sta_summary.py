@@ -9,7 +9,15 @@ for s in ('0.5', '1.0', '1.5', '2.0'):
     su, ho = slack(sect(t, '=== SETUP', '=== HOLD')), slack(sect(t, '=== HOLD', '=== VIOLATORS' if s == '1.5' else 'STA_DONE'))
     ok &= su is not None and ho is not None and su > 0 and ho > 0
     print('RC x%s  setup %s ns  hold %s ns' % (s, su, ho))
+    osu = slack(sect(t, '=== OUTPUT SETUP slow x', '=== OUTPUT HOLD fast x'))
+    oho = slack(sect(t, '=== OUTPUT HOLD fast x', '=== OUTPUT SETUP slow 30' if s == '1.5' else 'STA_DONE'))
+    ok &= osu is not None and oho is not None and osu > 0 and oho > 0
+    print('        output ports at the board load (sdc/doorbell.sdc): setup %s ns, hold %s ns' % (osu, oho))
 t = open('%s/sta_1.5.log' % d).read()
+o30s = slack(sect(open('%s/sta_1.5.log' % d).read(), '=== OUTPUT SETUP slow 30 pF sensitivity', '=== OUTPUT HOLD fast 30'))
+o30h = slack(sect(open('%s/sta_1.5.log' % d).read(), '=== OUTPUT HOLD fast 30 pF sensitivity', '=== PAD EDGES'))
+ok &= o30s is not None and o30h is not None and o30s > 0 and o30h > 0
+print('x1.5 output ports at 30 pF (sensitivity): setup %s ns, hold %s ns' % (o30s, o30h))
 pe = [float(l.split()[2]) for l in t.splitlines() if l.startswith('PADEDGE')]
 print('x1.5 pad input edges: worst %.1f ns, %d of %d pads over 3 ns' % (max(pe or [0]), sum(1 for x in pe if x > 3), len(pe)))
 v = sect(t, '=== VIOLATORS', '=== WORST')

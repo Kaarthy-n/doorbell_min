@@ -17,5 +17,7 @@ set_false_path -from [get_ports {rst_n btn_in}]
 # Output delays
 set_output_delay 2 -clock clk [get_ports {seg_out[*] led_blink sleep_led}]
 
-# Output load
-set_load 0.033 [get_ports {seg_out[*] led_blink sleep_led}]
+# Output load: assumed board load per output pad (pad + trace + LED / 7-segment input), 15 pF. The real board capacitance is not known; sta.tcl also
+# reports a 30 pF sensitivity. (The OTPD01 delay table is characterised up to 50 pF.) Note: the SDC is read after the scenes are defined, otherwise
+# this load is not seen by the slow / fast scenes.
+set_load 15 [get_ports {seg_out[*] led_blink sleep_led}]
