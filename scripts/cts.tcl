@@ -22,7 +22,17 @@ puts "CTS settings: wire RC x$s, sink cluster size $csize, max diameter [expr {$
 # BUFF00 (0.080 pF, the only buffer) gave a 6-level, 63-cell tree with an 11 ns root slew in RC0.
 # No dummy loads: they break LVS pin matching.
 set opts [list -sink_clustering_size $csize]; if {$cdiam} { lappend opts -sink_clustering_max_diameter $cdiam }
-clock_tree_synthesis -root_buf INVR05 -buf_list {INVR02 INVR03 INVR04 INVR05} \
+# CTS_BUFS: buffer (inverter) list, CTS_ROOT: root cell, CTS_CHAR: configure_cts_characterization limits, e.g. "-max_slew 2.0e-9 -max_cap 0.35e-12".
+# Default: INVR05 only (the strongest inverter, 0.35 pF); with INVR02 allowed TritonCTS puts it on the leaves again (leaf slew 5.7 ns, cap 4.6x).
+set bufs [expr {[info exists ::env(CTS_BUFS)] ? $::env(CTS_BUFS) : {INVR05}}]
+set root [expr {[info exists ::env(CTS_ROOT)] ? $::env(CTS_ROOT) : {INVR05}}]
+if {[info exists ::env(CTS_CHAR)]} { eval configure_cts_characterization $::env(CTS_CHAR) }
+# CTS_FANOUT: TritonCTS stops splitting the H-tree when a region has fewer sinks than min(15, the fanout limit it reads from the buffer's Liberty pin and from an SDC
+# set_max_fanout on the top cell). Setting the SDC limit here (not saved, signoff STA does not see it) is what makes the leaf clusters smaller.
+set cfan [expr {[info exists ::env(CTS_FANOUT)] ? $::env(CTS_FANOUT) : 8}]   ;# default 8: 27 buffers, leaf slew <= 1.5 ns, leaf cap <= 1.3x
+if {$cfan} { set_max_fanout $cfan [current_design]; puts "CTS max fanout (top cell): $cfan" }
+puts "CTS buffers: $bufs, root $root, characterization [expr {[info exists ::env(CTS_CHAR)] ? $::env(CTS_CHAR) : {default}}]"
+clock_tree_synthesis -root_buf $root -buf_list $bufs \
     -sink_clustering_enable -dont_use_dummy_load {*}$opts {*}[expr {[info exists ::env(CTS_EXTRA)] ? $::env(CTS_EXTRA) : {}}]
 
 # TritonCTS has no parity control: its depth comes from clustering (3 levels here = every flop on the falling edge).
