@@ -8,7 +8,7 @@ Starting point: 48 / 200 / 38 (clock leaves 5.7 ns, reset net 49x).
 | Approach | Result | Verdict |
 |---|---|---|
 | Lower placement density / smaller core (RC0) | total wire length flat at 90-100 mm for every core size and density; only the reset net shortens (27 %) | Does not help alone |
-| Core compaction in the what-if (RC1 data) | nets 70 % as long: cap violators 200 -> 139; 50 %: 89 | Promising, **not yet tried in the flow** (plan S1) |
+| **Placement density 0.55 (RC1, measured)** | routed wire 148 -> 128 mm (-14 %), cap violators 202 -> 144 (-29 %), router 0, hold improves (+1.14); 0.45 and 0.65 give less; `-routability_driven` has no effect | **Adopt** (branch `compact`); needs the clock retune below |
 | Pad assignment: cluster the 12 used pads, last driver next to its pad | not tried; depends on the bonding drawing (A8) | Open |
 | Rows kept 1 of 3 instead of 1 of 2 (RC0, K3) | metal1 channel 18 um -> 44 um (4 -> 11 tracks); buffered designs route with 0 violations in 7-12 iterations instead of stalling at 24+ | Routing enabler for any buffered design; RC1 currently 1 of 2 |
 | Core origin on the 3.9 um metal2 pitch (reference plan) | hypothesis for the 0.7 um stub patches | Not tried |
@@ -57,6 +57,8 @@ Starting point: 48 / 200 / 38 (clock leaves 5.7 ns, reset net 49x).
 | `-distance_between_buffers` 150-200 um | 15 buffers, 2.9 ns | Partial |
 | `-num_static_layers` 1-2 | worse (skew 1.55 ns) | Rejected |
 | **`INVR05` + CTS-time `set_max_fanout 8` (not saved)** | **27 buffers, leaf slew 1.5 ns, cap 1.3x, skew 0.84 ns, hold >= +1.06 ns** | **Adopted** (branch `synth-s2`) |
+| At density 0.55: fanout limit 8 / 6 / 5 / 4 | worst slew stays 3.3 ns (upper-tree segment, not the leaves); 25 / 25 / 57 / 57 buffers | Not enough |
+| **At density 0.55: fanout 6 + `-distance_between_buffers` 200 (or 150)** | **31 buffers, no clock-net slew violators, cap 1.0x, skew 0.78 ns** | **Adopted** (with E4 + density 0.55) |
 
 ## 6. Reset net (A2 follow-up)
 SPICE-based check with a driver cross-check (adopted, item 42); replicate the synchronizer (rejected, about 25 copies); `QB` -> 3-6 `INVR05` distribution (planned);
@@ -90,5 +92,6 @@ OpenPhySyn (buffering / cloning transforms, last push 2023), OpenROAD AutoTuner 
 `repair_timing -sequence` (timing-driven sizing; `-skip_buffering` exists only on `repair_timing`).
 
 ## 10. Where this stands
-Adopted: clock-tree fix (A5). Measured best for A6: E4 synthesis (halves the cap violators). Pending: `press_blink` verification, E4 on top, compact placement (S1), the RTL decisions (S3).
+Best measured combination (branches `synth-s2` + `compact`): E4 synthesis + density 0.55 + CTS fanout 6 + `-distance_between_buffers` 200: **7 / 80 / 14** (from 48 / 200 / 38), 15 nets above 2x, router 0, STA pass at every scale, routed wire -18 %.
+Pending: final verification of that netlist (`press_blink` split, gate-level compare, DRC / LVS, reset check), then the RTL decisions (S3) and the reset-net restructure for the last high-ratio nets.
 Fallback with a proven result: the RC0 routed tree design (8 / 127 / 18, DRC 0, LVS match) at +235 cells and +24 % wire.

@@ -146,6 +146,29 @@ a few cells) is the targeted fix, after which E4 should pass at every scale.
 None helps; the buffer-inserting modes make the violators worse for the same reason as `repair_design`: the only buffer is the weak 0.08 pF `BUFF00`, which is itself overloaded. The sizing
 modes find nothing to size (only the 2-input gates have stronger variants) or add logic. Not adopted. Hooks are kept on the branch (`ABC_LINE`, `VFO_OPTS` in the synthesis step).
 
+### S1 measured (compact placement; branch `compact`; full flow per run, slow corner, wire RC x1.5)
+
+| Placement (baseline synthesis, CTS fanout limit 8) | Routed wire | Slew / cap / fanout | Cap >2x (>5x) | Clock leaf worst | Min hold | Router / gate |
+|---|---|---|---|---|---|---|
+| Density 0.35 (current) | 148.3 mm | 37 / 202 / 38 | 51 (8) | 1.5 ns, 1.3x | +1.06 | 0 / pass |
+| 0.45 | 130.5 mm | 33 / 170 / 39 | 41 (7) | 3.3 ns | +1.05 | 0 / pass |
+| **0.55** | **127.8 mm** | **33 / 144 / 39** | **36 (6)** | 3.3 ns | +1.14 | 0 / pass |
+| 0.65 | 128.4 mm | 35 / 154 / 39 | 37 (6) | 3.2 ns | +1.11 | 0 / pass |
+| `-routability_driven` (at 0.35 and 0.55) | identical to the same density without it | | | | | |
+
+Density 0.55 cuts routed wire 14 % and cap violators 29 %; no further gain at 0.65. At the denser placements the clock tree needs its own retuning: the 3.3 ns slew is not on the leaves but at the
+inputs of the eight third-level clock buffers (long upper-tree segments), and a fanout limit of 8, 6, 5 or 4 does not change it (limits 6 and 8 give the same 25-buffer tree; 5 and 4 give 57 buffers and +6 mm of wire).
+`-distance_between_buffers` (extra buffers on long segments) fixes it:
+
+| Candidate (2-input-only synthesis E4, density 0.55, CTS fanout limit 6) | Cells | Routed wire | Slew / cap / fanout | Cap >2x (>5x) | Clock | Hold at x0.5 / 1.0 / 1.5 / 2.0 | Gate |
+|---|---|---|---|---|---|---|---|
+| no distance option | 521 | 121.3 mm | 15 / 83 / 15 | 16 (5) | 25 buffers, upper-segment slew 3.3 ns | +1.04 / 1.05 / 1.06 / 1.07 | pass |
+| **`-distance_between_buffers` 200 (or 150)** | 521 | **121.9 mm** | **7 / 80 / 14** | **15 (5)** | **31 buffers, no clock-net slew violators, cap 1.0x, skew 0.78 ns** | +1.04 / 1.05 / 1.06 / 1.07 | **pass** |
+| `-distance_between_buffers` 300 | 521 | 121.4 mm | 7 / 84 / 14 | 15 (5) | 23 buffers, no clock-net slew violators, cap 1.2x | +1.04 / 1.05 / 1.06 / 1.08 | pass |
+
+Against the starting point (48 / 200 / 38) this is slew -85 %, cap -60 %, fanout -63 %, routed wire -18 %, router 0, STA pass at every scale. The nets still above 2x (15, five above 5x) are the reset net
+(`rst_sync_1`, 6.6 pF, 45x) and the `press_blink` broadcast cluster that the RTL split targets. Not yet re-verified with the final netlist: gate-level compare, SCL DRC / LVS, reset check.
+
 ## 4. Decisions needed before S3 and S1 (pad assignment)
 
 1. S3 changes the verified RTL: the timers run on a 205 µs tick (debounce, blink and sleep times change by up to one tick; the 5 MHz design has no stated tolerance), and the
