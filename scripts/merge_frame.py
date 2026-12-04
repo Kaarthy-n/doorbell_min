@@ -138,4 +138,29 @@ if sn_path:
         sys.exit("Silicon-number block at %s overlaps chip geometry (10 um halo)" % pos)
     ctop.insert(db.DCellInstArray(sn_cell.cell_index(), db.DTrans(pos)))
     print("inserted silicon-number block", sn_name, "at", pos, "bbox", sn_cell.dbbox())
+# Ignytion logo + text: one metal2 child cell, inserted as drawn at LOGO_X_UM/LOGO_Y_UM; refuses to overlap any chip geometry (5 um halo).
+logo_path = os.environ.get("LOGO_GDS", "")
+if logo_path:
+    lg = db.Layout(); lg.read(logo_path)
+    if abs(lg.dbu - ch.dbu) > 1e-12: sys.exit("DBU mismatch: logo %g chip %g" % (lg.dbu, ch.dbu))
+    lg_tops = list(lg.top_cells())
+    if len(lg_tops) != 1: sys.exit("Expected one logo top cell, found %d" % len(lg_tops))
+    lg_name = lg_tops[0].name
+    clash = [c.name for c in lg.each_cell() if ch.cell(c.name) is not None]
+    if clash: sys.exit("Logo cell names clash with the chip: %s" % clash)
+    ch.read(logo_path)
+    lg_cell = ch.cell(lg_name)
+    lpos = db.Vector(int(round(float(os.environ["LOGO_X_UM"]) / ch.dbu)), int(round(float(os.environ["LOGO_Y_UM"]) / ch.dbu)))
+    lbox = lg_cell.bbox().moved(lpos)
+    halo = int(round(5.0 / ch.dbu))
+    lkeep = db.Region(lbox.enlarged(halo, halo))
+    lused = db.Region()
+    for li in ch.layer_indexes():
+        info = ch.get_info(li)
+        if (info.layer, info.datatype) in [(8, 0), (28, 0), (999, 0)]: continue   # frame outline / marker layers
+        lused += db.Region(ctop.begin_shapes_rec(li))
+    if not (lused & lkeep).is_empty():
+        sys.exit("Logo at %s overlaps chip geometry (5 um halo): %s" % (lpos, (lused & lkeep).bbox()))
+    ctop.insert(db.CellInstArray(lg_cell.cell_index(), db.Trans(lpos)))
+    print("inserted logo cell", lg_name, "at", lpos, "bbox", lbox)
 ch.write(os.environ["OUT"]); print("wrote", os.environ["OUT"])

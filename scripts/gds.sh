@@ -16,7 +16,7 @@ source scl/scl_cp8d.sh
 "$KLAYOUT" -b -r scripts/fix_m2_stub.py -rd SRC="$PWD/$D/chip_unframed.gds" -rd DST="$PWD/$D/chip_fixed.gds" -rd RDB="$PWD/$D/pre_drc.lyrdb" > $D/fix_m2_stub.log 2>&1 || true
 cat $D/fix_m2_stub.log
 test -s $D/chip_fixed.gds && mv $D/chip_fixed.gds $D/chip_unframed.gds
-FRAME="$FRAME_GDS" DUMMY_CDL="$PWD/$D/frame_dummy_pads.cdl" SN_GDS="${SN_GDS:-}" SN_X_UM="${SN_X_UM:-}" SN_Y_UM="${SN_Y_UM:-}" CHIP="$PWD/$D/chip_unframed.gds" OUT="$PWD/$D/doorbell_chip.gds" \
+FRAME="$FRAME_GDS" DUMMY_CDL="$PWD/$D/frame_dummy_pads.cdl" SN_GDS="${SN_GDS:-}" SN_X_UM="${SN_X_UM:-}" SN_Y_UM="${SN_Y_UM:-}" LOGO_GDS="${LOGO_GDS:-}" LOGO_X_UM="${LOGO_X_UM:-}" LOGO_Y_UM="${LOGO_Y_UM:-}" CHIP="$PWD/$D/chip_unframed.gds" OUT="$PWD/$D/doorbell_chip.gds" \
     "$KLAYOUT" -b -r scripts/merge_frame.py > $D/merge_frame.log 2>&1
 test -s $D/doorbell_chip.gds
 echo "GDS_DONE $(stat -c %s $D/doorbell_chip.gds) bytes"
