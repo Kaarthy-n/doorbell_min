@@ -11,3 +11,6 @@
 *.vvp
 __pycache__/
 !assets/*.gds
+
+# SCL vendor checklist template: keep a local copy for scripts/fill_checklist.py, never commit it
+SCL_Tapeout_Checklist_Generic_*.pdf
