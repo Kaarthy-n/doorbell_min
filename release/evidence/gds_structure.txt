@@ -1,0 +1,11 @@
+PASS top cells: 1 (doorbell_chip)
+PASS top cell name doorbell_chip (expected doorbell_chip)
+WARN eChipHub requires the top cell to be named exactly as the silicon number; rename at submission (top is currently doorbell_chip)
+PASS database unit 0.001 um
+PASS bounding box (0,0;3000,3000) (expected (0,0;3000,3000))
+PASS top-level instances off the 0.005 um grid: 0 
+WARN top-cell shape/label points off the 0.005 um grid: 43 of 3715 shapes (frame geometry as delivered by SCL is reported, not edited)
+PASS zero-area shapes in top cell: 0
+PASS empty cells: 0 
+INFO layers used: 1/0 10/0 10/7 11/0 2/0 22/0 28/0 3/0 35/0 36/0 37/0 38/0 39/0 4/0 40/0 41/0 5/0 6/0 7/0 8/0 8/7 9/0 999/0
+INFO cells: 37, top-level shapes: 3715, file /home/kaarthy/Projects/doorbell_min/.claude/worktrees/compact/out/8_gds/doorbell_chip.gds

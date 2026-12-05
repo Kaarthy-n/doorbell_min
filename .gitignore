@@ -10,3 +10,6 @@
 *.vcd
 *.vvp
 __pycache__/
+!/release/
+!/release/*.gds
+!/release/evidence/*.def

@@ -1,0 +1,16 @@
+RC x0.5  setup 129.7 ns  hold 1.04 ns
+        output ports at the board load (sdc/doorbell.sdc): setup 166.13 ns, hold 8.84 ns
+RC x1.0  setup 118.22 ns  hold 1.05 ns
+        output ports at the board load (sdc/doorbell.sdc): setup 160.5 ns, hold 9.65 ns
+RC x1.5  setup 107.08 ns  hold 1.06 ns
+        output ports at the board load (sdc/doorbell.sdc): setup 154.22 ns, hold 10.47 ns
+RC x2.0  setup 95.39 ns  hold 1.07 ns
+        output ports at the board load (sdc/doorbell.sdc): setup 149.28 ns, hold 11.29 ns
+x1.5 output ports at 30 pF (sensitivity): setup 150.94 ns, hold 11.52 ns
+x1.5 pad input edges: worst 2.8 ns, 0 of 9 pads over 3 ns
+x1.5 slew violators 10
+x1.5 cap violators 87 (over 2x limit: 17)
+x1.5 clock-tree nets over their cap limit: 7, worst 1.38x
+x1.5 fanout violators 14
+x1.5 slew audit (every pin 1.5 ns): 585 pins over, worst 58.017 ns
+STA PASS

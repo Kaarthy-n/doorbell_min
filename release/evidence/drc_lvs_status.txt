@@ -1,0 +1,3 @@
+DRC PASS
+DRC RULES PASS (71 rules, deck v1.1)
+LVS PASS

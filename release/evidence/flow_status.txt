@@ -1,0 +1,13 @@
+done  1_prep  00:25:08
+done  2_synth  00:25:08
+done  3_floorplan  00:25:10
+done  4_place  00:25:10
+done  5_cts  00:25:11
+done  6_route  00:25:37
+done  7_finish  00:25:37
+done  8_gds  07:53:14
+done  9_verify  07:53:21
+done  10_sta  00:25:38
+done  11_gls  00:26:22
+done  12_structure  07:53:22
+done  13_package  00:26:28

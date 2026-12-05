@@ -1,0 +1,80 @@
+deck=/home/kaarthy/PDKs/scl_cp8d/libs.tech/klayout/tech/drc/drc.lydrc
+deck_sha256=73480682178971014107204cafbb139f646c59a3a069b6ec8e4ddd120eda0786
+deck_version=1.1
+deck_date=16/09/2026   (from the deck header)
+report_top_cell=doorbell_chip
+rules_in_report=71   active_rules_in_deck=71   missing_from_report=0
+total_violations=0
+
+ count  rule
+     0  1.1.1 & 1.1.2 : Minimum Nwell width violations = 4.0um
+     0  1.2.2 : Minimum Nwell spacing violations = 7.0um
+     0  1.3.2 : Minimium spacing Ndiff outside nwell = 3.0um
+     0  1.3.3 : Minimum spacing Pdiff inside Nwell = 3.0um
+     0  2.1.1 : Minimum Ndiff Width violations =  2.0um
+     0  2.1.2 : Minimum Pdiff Width violations =  2.0um
+     0  2.2.1 : Minimum Ndiff spacing violations =  1.5um
+     0  2.2.2 : Minimum Pdiff spacing violations =  1.5um
+     0  2.2.3 : Minimum Pdiff to Ndiff Spacing violations =  1.5um
+     0  3.1.1 : Shapes present in Nwell_rev XOR Nwell
+     0  4.1.1 : Minimum Poly width violations  =  0.8um
+     0  4.2.1 : Minimum Poly to diffusion spacing violations =  0.5um
+     0  4.2.2 : Minimum Poly spacing edge violations = 1.0um
+     0  4.3.1 & 4.3.2 : Minimum NMOS length : 0.8um
+     0  4.3.1 & 4.3.2 : Minimum NMOS Area : 1.6.0umÂ²
+     0  4.3.1 & 4.3.2 : Minimum PMOS length : 0.8um
+     0  4.3.1 & 4.3.2 : Minimum PMOS Area : 1.6.0umÂ²
+     0  4.4.1 : Minimum Poly Extension beyond Gate : 1.0um
+     0  4.5.1 : Minimum Diffusion extenion beyond Gate violations = 1.5um
+     0  4.6.1 : Poly dimension exceeds Maximum 30u x 30u
+     0  6.1.1 and 6.1.2 : Minimum Boron width violations =  3.4um
+     0  6.4.1 : Minimum enclosure of Diffusion by Boron violations =  0.7um
+     0  6.5.1 : Minimum Boron to Ndiff spacing violations = 0.7um
+     0  6.7.1 : Minimum Boron spacing violations =  1.5um
+     0  5.1.1 : Shapes present in Boron_rev XOR Boron
+     0  7.1.1 : Contacts not exactly 1.2u x 1.2u
+     0  7.2.1 & 7.2.2 : Maximum Nplus substrate contact size violations
+     0  7.2.1 & 7.2.2 : Maximum Pplus substrate contact size violations
+     0  7.3.1 : Minimum Contact spacing violations =  1.0um
+     0  7.4.1 :  Minimum enclosure of Poly to Contact violations = 0.5um
+     0  7.4.2 : Minimum enclosure of Diffusion to Contact violations =  0.7um
+     0  7.5.1 : Minimum Diffusion contact spacing tO Poly gate = 1.0um
+     0  7.6.1 : Minimum Poly contact spacing tO active Gate area = 0.8um
+     0  7.7.1 : Minimum butted Diffusion Contact width = 2.0um
+     0  7.1 : Poly Contact in Diffusion NOT ALLOWED
+     0  7.2 : Contact NOT IN Poly OR Diffusion AND Metal1
+     0  8.1.1 : Minimum Metal1 spacing violations = 1.2um
+     0  8.2.1 : Minimum Metal1 width violations = 1.7um
+     0  8.3.1 : Minimum Metal1 enclose to contact violations = 0.4um
+     0  8.4.1 : Minimum Metal1 enclousure to Pad Contacts =  1.2um
+     0  8.9.1 : Minimum bonding Pad spacing to Diffusion violations = 10.0um
+     0  8.9.2 : Minimum bonding Pad spacing to Poly violations = 30.0um
+     0  8.9.3 : Minimum bonding Pad spacing to Contact violations = 15.0um
+     0  8.9.4 : Minimum bonding Pad spacing to Metal1 violations = 30.0um
+     0  8.10.1 : Minimum enclousure of Metal1 to Pad window violations = 5.0um
+     0  8.1 : NO Poly allowed underneath bonding Pad Metal1
+     0  9.1.1 : Exact via width = 1.5um
+     0  9.2.1 : Minimum via to via spacing violations = 1.5um
+     0  9.3.1 : Minimum via to contact spacing violations = 1.2um
+     0  9.4.1 : Minimum via to Poly spacing violations = 1.0um
+     0  9.5.1 : Minimum Metal1 enclose to via violations = 0.5um
+     0  9.6.1 : Minimum Metal2 enclose to via violations = 0.5um
+     0   NOTE  Via on poly edges not allowed
+     0  10.1.1 : Minimum Metal2 to Metal2 spacing violations = 1.4um
+     0  10.2.1 : Minimum Metal2 width violations = 2.0um
+     0  10.3.2 : Minimum bonding pad spacing to via violations = 15.0um
+     0  10.3.3 : Minimum bonding pad metal spacing to Metal2 violations = 30.0um
+     0  10.4.1 : Minimum enclosure of Metal2 to pad violations = 5.0um
+     0  11.1.1 : Minimum pad window size = 90 X 90 
+     0  11.2.1 : Minimum pad to pad spacing violations = 100.0um
+     0  11.1 : unwanted Nguardbar CONNECTED TO SOURCE/DRAIN OF nmos
+     0  11.2 : unwanted Pguardbar CUTTING nwell
+     0  11.3 : pad Metal NOT ON Metal1 OR Metal2 ARE ILLEGAL
+     0  rnwell width violations = 10.0um
+     0  @GUIDELINE-3 Bad contact covering nwell resistor
+     0   @GUIDELINE-3 Bad contact covering npoly resistor
+     0  @GUIDELINE-3 Bad contact covering ppoly resistor
+     0  @GUIDELINE_4_floating_gates  
+     0   @GUIDELINE-6 AVOID PLACING vias ON diff EDGES
+     0  @GUIDELINE-5 distance pgate welltap > 25.0um  
+     0  @GUIDELINE-5 distance ngate subtap > 50.0um

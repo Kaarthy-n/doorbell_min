@@ -1,0 +1,5 @@
+RESET seg=0111111 led=0 sleep=0
+PRESS1 seg=0000110 led=1 sleep=0
+PRESS2 seg=1011011 led=1 sleep=0
+PRESS3 seg=1001111 led=1 sleep=0
+sim/tb_vcd_200_disp.v:21: $finish called at 84001900000 (1ps)

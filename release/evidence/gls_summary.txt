@@ -1,0 +1,5 @@
+GLS rtl: 4/4 expected lines, 0 SDF/annotation errors
+GLS gate_zero: 4/4 expected lines, 0 SDF/annotation errors
+GLS sdf_slow: 4/4 expected lines, 0 SDF/annotation errors
+GLS sdf_fast: 4/4 expected lines, 0 SDF/annotation errors
+SLEEP_EQUIV errors=0 cycles_in_sleep=99321
