@@ -28,13 +28,13 @@ and the logo placement. The GDS top cell is `doorbell_chip` in the working file 
 
 ## Chip snapshot
 
-![Final GDS, whole 3 mm die (metal 1-2, pads, routing; net labels hidden)](docs/img/chip_full.png)
+![Final GDS, whole 3 mm die, SiliconCompiler-style KLayout screenshot (PDK layer colours, text hidden)](docs/img/chip_full.png)
 
 Silicon number `OS0417` (eChipHub block, unmodified) with the Ignytion logo and the text beside it, all in the final GDS:
 
 ![OS0417 block, Ignytion logo and text](docs/img/chip_logo.png)
 
-Both pictures are made from the packaged GDS by `scripts/render_chip.py` (KLayout batch).
+Both pictures are made from the packaged GDS by `scripts/render_chip.py` (KLayout batch, 4096 px, dark background, the same settings as SiliconCompiler's `klayout` screenshot task).
 
 ## Results (clean run from an empty `out/`, 2026-12-05, except the flop SPICE table `14_spice`, which was copied from an earlier run; two clean runs gave identical numbers)
 
