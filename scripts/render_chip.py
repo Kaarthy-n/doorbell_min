@@ -22,4 +22,4 @@ def shot(name, box, w=1600, h=1600):
     lv.save_image(os.path.join(outdir, name), w, h); print('wrote', os.path.join(outdir, name))
 ly = lv.active_cellview().layout()
 shot('chip_full.png', (0, 0, 3000, 3000))
-shot('chip_logo.png', (380, 380, 1100, 600), 1800, 600)
+shot('chip_logo.png', (540, 380, 1260, 600), 1800, 550)
