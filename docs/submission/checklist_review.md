@@ -1,3 +1,5 @@
+> **Status 2026-12-05:** findings 1 (frame and logo missing) and 3 (clock slew 4.1-5.7 ns) are fixed; the Chk'd ticks this review produced were set by AI agents and do not count as the second-person check. Current state: `docs/OPEN_ITEMS.md`.
+
 # Checklist review record (2026-12-03)
 
 **This is an AI review, not a human second-person sign-off.** The checklist requires a person to approve the PR; that

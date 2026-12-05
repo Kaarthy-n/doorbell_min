@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # 11b gate-level verification (checklist 20, 23) on the synthesised netlist (out/2_synth/mapped.v) and the final routed netlist
 # with pads (out/7_finish/chip.v), zero delay, SCL cell models:
-#  1. tb_features at the taped-out sizes (tests T01-T06, T08; add LONG=1 for the sleep tests T07, T07b, T08s)
-#  2. RTL-vs-gate lock-step compare of the outputs and all 78 flops (tb_cmp), 3 seeds; LONG=1 adds the sleep phase
+#  1. tb_features at the taped-out sizes (tests T01-T06, T08, and the sleep tests T07, T07b, T08s; LONG=0 skips the sleep tests)
+#  2. RTL-vs-gate lock-step compare of the outputs and every flop (tb_cmp), 3 seeds; seed 1 adds the sleep phase (LONG=1, the default; it must enter sleep at least once or the run fails)
 #  3. negative control: 8 mutated gates in the routed netlist, the compare must catch each one
 # SDF timing runs (slow/fast) stay in gls.sh. Results per test ID in out/11b_gls/results.csv.
 set -uo pipefail
 D=out/11b_gls; rm -rf $D; mkdir -p $D; CELLS="$PDK_ROOT/$PDK/libs.ref/digital_cp8d/verilog/cp8d.v"; IV=${IVERILOG:-iverilog}; VV=${VVP:-vvp}
-fail=0; today=$(date -Is); LONG=${LONG:-0}; RCYC=${RCYC:-1000000}
+fail=0; today=$(date -Is); LONG=${LONG:-1}; RCYC=${RCYC:-1000000}
 echo "test,netlist,seed,date,result,log" > $D/results.csv
 declare -A NET=( [synth]=out/2_synth/mapped.v [routed]=out/7_finish/chip.v )
 sed 's/^module doorbell_chip\b/module doorbell_chip_rtl/' rtl/doorbell_chip.v > $D/rtl_chip.v
@@ -34,9 +34,10 @@ for n in synth routed; do
     done
     for s in 1 2 3; do
         l=$D/cmp_${n}_s$s.log; r=PASS; grep -q 'CMP_DONE mismatches=0' $l || r=FAIL
+        [ "$LONG" = 1 ] && [ $s = 1 ] && { grep -q 'sleeps=[1-9]' $l || { r=FAIL; echo "GLS $n compare: the sleep phase never entered sleep"; }; }
         echo "CMP,$n,$s,$today,$r,$l" >> $D/results.csv; [ $r = PASS ] || { echo "GLS $n compare seed $s FAIL"; fail=1; }
     done
-    echo "GLS $n: $(grep -h 'CMP flops' $D/cmp_${n}_s*.log | awk '{c+=substr($3,8)} END{print c}') cycles compared over 3 seeds, 78 flops + outputs; features: $(grep -v "^CMP" $D/results.csv | grep -c ",$n,.*PASS")/$(echo $tests | wc -w) tests PASS; flops toggled in the compare: $(grep -h "TOGGLE flops_toggled" $D/cmp_${n}_s1.log | sed "s/.*=//")"
+    echo "GLS $n: $(grep -h 'CMP flops' $D/cmp_${n}_s*.log | awk '{c+=substr($3,8)} END{print c}') cycles compared over 3 seeds, $(grep -h 'CMP flops' $D/cmp_${n}_s1.log | sed 's/CMP flops=\([0-9]*\).*/\1/') flops + outputs, sleep entered $(grep -h 'CMP flops' $D/cmp_${n}_s1.log | sed 's/.*sleeps=\([0-9]*\).*/\1/') time(s); features: $(grep -v "^CMP" $D/results.csv | grep -c ",$n,.*PASS")/$(echo $tests | wc -w) tests PASS; flops toggled in the compare: $(grep -h "TOGGLE flops_toggled" $D/cmp_${n}_s1.log | sed "s/.*=//")"
 done
 tail -2 $D/netlist_mutation.txt; grep -q 'NETLIST MUTATION PASS' $D/netlist_mutation.txt || fail=1
 echo "GLS VERIF $([ $fail -eq 0 ] && echo PASS || echo FAIL)"; exit $fail

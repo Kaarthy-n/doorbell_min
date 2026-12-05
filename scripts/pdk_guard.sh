@@ -15,6 +15,8 @@ flag() { echo "PDK_GUARD: $1: $2"; bad=1; }
 while IFS= read -r f; do
     [ -n "$f" ] || continue
     case "$f" in
+        # Allowed layout files, neither is PDK-derived: the silicon-number block issued by eChipHub for this chip and the logo drawn by scripts/make_logo.py
+        OS0417.gds|assets/IGNYTION_LOGO.gds) ;;
         *.gds|*.gds.gz|*.oas|*.def|*.odb|*.lef|*.lib|*.spef|*.sdf|*.cdl|*.lyrdb|*.vcd)
             flag "$f" "layout database / PDK-format file" ;;
         libs/*|config_ref/*|build/*|out/*|*/results/*|results/*|out/*)
